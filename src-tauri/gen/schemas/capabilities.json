@@ -1,0 +1,1 @@
+{"main":{"identifier":"main","description":"Only local main window and native file dialogs","local":true,"windows":["main"],"permissions":["core:default","dialog:allow-open","dialog:allow-save"]}}
