@@ -38,9 +38,7 @@ test("complete local finance workflow, restore, exports and offline assets", asy
     data: { data: emptyState(), revision: current.revision, restore: false },
   });
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "یک نگاه به دارایی شما" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "داشبورد" })).toBeVisible();
   await page.screenshot({
     path: ".dev/dashboard-empty.png",
     fullPage: true,

@@ -21,13 +21,19 @@ export function Modal({
     >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-overlay" />
-        <DialogPrimitive.Content className="dialog-content" dir="rtl">
+        <DialogPrimitive.Content
+          className="dialog-content"
+          dir="rtl"
+          {...(description ? {} : { "aria-describedby": undefined })}
+        >
           <div className="dialog-heading">
             <div>
               <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
-              <DialogPrimitive.Description>
-                {description ?? "اطلاعات را وارد کنید و سپس ذخیره کنید."}
-              </DialogPrimitive.Description>
+              {description && (
+                <DialogPrimitive.Description>
+                  {description}
+                </DialogPrimitive.Description>
+              )}
             </div>
             <DialogPrimitive.Close
               className="icon-button ghost"

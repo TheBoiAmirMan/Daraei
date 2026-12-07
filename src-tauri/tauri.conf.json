@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "دارایی — دید روشن به زندگی مالی",
+        "title": "دارایی",
         "width": 1360,
         "height": 900,
         "minWidth": 820,
@@ -29,7 +29,7 @@
     "active": true,
     "targets": ["nsis"],
     "icon": ["icons/icon.png", "icons/icon.ico"],
-    "shortDescription": "دارایی؛ دید روشن به زندگی مالی",
+    "shortDescription": "مدیریت مالی شخصی",
     "windows": {
       "webviewInstallMode": { "type": "offlineInstaller" },
       "nsis": { "displayLanguageSelector": false }

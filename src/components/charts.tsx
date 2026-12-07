@@ -89,13 +89,7 @@ export function FinancialChart({
   kind?: "balance" | "cashflow" | "savings" | "worth";
 }) {
   const data = rangeRows(s, range);
-  if (!data.length)
-    return (
-      <Empty
-        title="داستان مالی شما از اولین ماه شروع می‌شود"
-        description="پس از ثبت نهایی ماه، نمودار واقعی اینجا نمایش داده می‌شود."
-      />
-    );
+  if (!data.length) return <Empty title="هنوز ثبت ماهانه‌ای نهایی نشده" />;
   const shared = (
     <>
       <CartesianGrid

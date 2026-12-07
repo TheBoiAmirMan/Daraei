@@ -187,20 +187,8 @@ textarea::placeholder {
   height: 40px;
   object-fit: contain;
 }
-.brand-caption {
-  text-align: center;
-  color: var(--muted);
-  font-size: 10px;
-  margin-top: 12px;
-  letter-spacing: 0.1px;
-}
-.nav-caption {
-  font-size: 10px;
-  color: var(--muted);
-  opacity: 0.6;
-  margin: 45px 16px 14px;
-}
 nav {
+  margin-top: 32px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -234,26 +222,6 @@ nav button.active {
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 32px;
-}
-.offline-note {
-  display: flex;
-  gap: 10px;
-  padding: 18px 10px 24px;
-  color: var(--muted);
-  align-items: center;
-}
-.offline-note svg {
-  color: var(--primary);
-}
-.offline-note strong {
-  display: block;
-  font-size: 11px;
-}
-.offline-note small {
-  display: block;
-  font-size: 10px;
-  margin-top: 3px;
-  opacity: 0.65;
 }
 .app-version {
   display: flex;
@@ -295,30 +263,13 @@ nav button.active {
   color: var(--text);
   font-weight: 450;
 }
-.local-badge {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 10px;
-  color: var(--muted);
-}
-.local-badge svg {
-  margin-right: 6px;
-}
-.status-dot {
-  height: 6px;
-  width: 6px;
-  display: inline-block;
-  background: var(--primary);
-  border-radius: 50%;
-}
 .main {
   min-height: calc(100vh - 66px);
 }
 .page-content {
   max-width: 1600px;
   margin: auto;
-  padding: 36px 38px 0;
+  padding: 36px 38px 24px;
   animation: appear 0.24s ease;
 }
 .page-heading {
@@ -327,11 +278,6 @@ nav button.active {
   gap: 20px;
   align-items: center;
   margin-bottom: 30px;
-}
-.page-heading p {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 8px;
 }
 .heading-action {
   display: flex;
@@ -503,9 +449,6 @@ nav button.active {
   color: var(--primary);
   font-size: 10px;
   margin-bottom: 22px;
-}
-.hero-eyebrow .status-dot {
-  margin-left: 7px;
 }
 .wealth-hero > p,
 .budget-hero > p {
@@ -807,18 +750,6 @@ nav button.active {
 .status-list strong {
   font-size: 10px;
 }
-.privacy-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #14b8a608;
-  border: 1px solid #14b8a61a;
-  color: var(--primary);
-  padding: 12px;
-  border-radius: 7px;
-  font-size: 9px;
-  margin-top: 18px;
-}
 .empty {
   display: flex;
   flex-direction: column;
@@ -844,6 +775,9 @@ nav button.active {
   font-size: 12px;
   font-weight: 500;
 }
+.empty .button {
+  margin-top: 12px;
+}
 .empty p {
   font-size: 10px;
   color: var(--muted);
@@ -852,23 +786,6 @@ nav button.active {
 }
 .panel .empty {
   min-height: 235px;
-}
-.page-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  border-top: 1px solid var(--border);
-  padding: 22px 0;
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 9px;
-  opacity: 0.65;
-}
-.page-footer > span:last-child {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  letter-spacing: 0.5px;
 }
 .field {
   display: flex;
@@ -1352,25 +1269,6 @@ tbody tr:hover {
   color: var(--primary);
   background: #14b8a60a;
 }
-.privacy-box {
-  margin-top: 24px;
-  padding: 20px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-.privacy-box svg {
-  color: var(--primary);
-  margin-bottom: 10px;
-}
-.privacy-box h3 {
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-.privacy-box p {
-  font-size: 11px;
-  color: var(--muted);
-}
 .input-action {
   display: flex;
   gap: 8px;
@@ -1430,11 +1328,8 @@ tbody tr:hover {
   width: 40px;
 }
 .compact .brand-type,
-.compact .brand-caption,
-.compact .nav-caption,
 .compact nav span,
 .compact .nav-chevron,
-.compact .offline-note,
 .compact .app-version {
   display: none;
 }
@@ -1497,7 +1392,7 @@ tbody tr:hover {
     width: calc(100% - 200px);
   }
   .page-content {
-    padding: 28px 25px 0;
+    padding: 28px 25px 24px;
   }
   .topbar {
     padding: 0 25px;
@@ -1574,11 +1469,8 @@ tbody tr:hover {
     width: 40px;
   }
   .brand-type,
-  .brand-caption,
-  .nav-caption,
   nav span,
   .nav-chevron,
-  .offline-note,
   .app-version {
     display: none;
   }
@@ -1655,16 +1547,10 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
   .page-content {
-    padding: 25px 18px 0;
+    padding: 25px 18px 24px;
   }
   .topbar {
     padding: 0 18px;
-  }
-  .local-badge {
-    font-size: 0;
-  }
-  .local-badge svg {
-    display: none;
   }
   .sidebar {
     width: 64px;
@@ -1682,9 +1568,6 @@ tbody tr:hover {
   .summary-strip > span:last-child {
     margin: 0;
     width: 100%;
-  }
-  .page-footer > span:first-child {
-    display: none;
   }
   .form-grid {
     grid-template-columns: 1fr;

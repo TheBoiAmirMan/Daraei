@@ -16,13 +16,7 @@ import {
   purchasingPower,
   receivedIncome,
 } from "../domain/finance";
-import {
-  currentMonth,
-  dateLabel,
-  monthLabel,
-  number,
-  today,
-} from "../lib/format";
+import { currentMonth, dateLabel, monthLabel, today } from "../lib/format";
 import { Button } from "../components/ui/button";
 import {
   Empty,
@@ -62,8 +56,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
   return (
     <>
       <PageHeading
-        title="یک نگاه به دارایی شما"
-        description="دارایی؛ دید روشن به زندگی مالی."
+        title="داشبورد"
         action={
           <>
             <span className="date-chip">
@@ -80,10 +73,6 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
       <div className="hero-grid">
         <section className="wealth-hero">
           <div className="hero-eyebrow">
-            <span>
-              <span className="status-dot" />
-              نمای کلی دارایی
-            </span>
             <Wallet size={22} strokeWidth={1.5} />
           </div>
           <p>مجموع موجودی حساب‌ها</p>
@@ -108,14 +97,12 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
         </section>
         <section className="budget-hero">
           <div className="hero-eyebrow">
-            <span>با خیال آسوده تصمیم بگیرید</span>
             <ShieldCheck size={23} strokeWidth={1.5} />
           </div>
           <p>بودجه آزاد برای خرید</p>
           <div className="budget-value">
             {moneyNumber(budget.available)} <small>{unit}</small>
           </div>
-          <p className="muted">پس از کنار گذاشتن ذخیره و تعهدات ضروری</p>
           {budget.shortfall > 0 && (
             <p className="danger">کسری: {money(budget.shortfall)}</p>
           )}
@@ -134,7 +121,6 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
         <Stat
           label="حقوق دریافتی"
           value={metrics.hasIncomeData ? metrics.salary : null}
-          hint="فقط دریافتی‌های ثبت‌شده"
         />
         <Stat
           label="مخارج برآوردی"
@@ -154,8 +140,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
       )}
       <div className="section-toolbar">
         <div>
-          <h2>مسیر مالی شما</h2>
-          <p className="muted">هر ماه، یک قدم به شناخت بهتر</p>
+          <h2>نمودارها</h2>
         </div>
         <select
           aria-label="بازه زمانی نمودار"
@@ -171,19 +156,17 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
       <div className="chart-grid">
         <Panel
           title="روند موجودی"
-          subtitle="مجموع موجودی در پایان ماه‌های ثبت‌شده"
           action={<span className="legend-dot">{unit}</span>}
         >
           <FinancialChart s={s} range={range} />
         </Panel>
-        <Panel title="درآمد و مخارج" subtitle="مقایسه ماهانه · مقادیر برآوردی">
+        <Panel title="درآمد و مخارج">
           <FinancialChart s={s} range={range} kind="cashflow" />
         </Panel>
       </div>
       <div className="dashboard-lower">
         <Panel
           title="حساب‌های شما"
-          subtitle={`${number(s.accounts.length)} حساب در یک نگاه`}
           action={
             <TextLink onClick={() => navigate("accounts")}>
               همه حساب‌ها
@@ -193,7 +176,6 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
           {!s.accounts.length ? (
             <Empty
               title="از اولین حساب شروع کنید"
-              description="موجودی فعلی را وارد کنید؛ بقیه مسیر ساده است."
               action={
                 <Button variant="outline" onClick={() => navigate("accounts")}>
                   <Plus size={16} />
@@ -225,23 +207,20 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
             </div>
           )}
         </Panel>
-        <Panel title="ترکیب دارایی" subtitle="سهم هر حساب از مجموع موجودی">
+        <Panel title="ترکیب دارایی">
           <Distribution s={s} />
         </Panel>
       </div>
       <div className="dashboard-lower">
         <Panel
-          title="یک قدم تا خرید بعدی"
+          title="خریدهای در بودجه"
           subtitle="این خریدها با بودجه فعلی قابل انجام‌اند."
           action={
             <TextLink onClick={() => navigate("wishlist")}>لیست خرید</TextLink>
           }
         >
           {!available.length ? (
-            <Empty
-              title="خرید قابل انجامی ثبت نشده"
-              description="خواسته‌هایتان را به لیست خرید اضافه کنید."
-            />
+            <Empty title="خرید قابل انجامی ثبت نشده" />
           ) : (
             <div className="simple-list">
               {available.map((w) => (
@@ -283,10 +262,6 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
               <span className="grow">آخرین به‌روزرسانی</span>
               <strong>{updated ? dateLabel(updated) : "هنوز ثبت نشده"}</strong>
             </div>
-          </div>
-          <div className="privacy-note">
-            <ShieldCheck size={16} />
-            <span>اطلاعات شما فقط روی همین دستگاه ذخیره می‌شود.</span>
           </div>
         </Panel>
       </div>

@@ -47,7 +47,6 @@ export function Incomes() {
     <>
       <PageHeading
         title="درآمدها"
-        description="حقوق و درآمدهای دیگر، مستقل از تغییر موجودی حساب‌ها."
         action={
           <Button onClick={() => setEdit(null)}>
             <Plus size={18} />
@@ -82,7 +81,6 @@ export function Incomes() {
         <Stat
           label="سایر درآمدهای سال"
           value={receivedIncome(received.filter((i) => i.type !== "salary"))}
-          hint="پروژه، پاداش و درآمد جانبی"
         />
         <Stat
           label="میانگین درآمد ماهانه"
@@ -95,10 +93,7 @@ export function Incomes() {
         {money(byMonth.length ? Math.max(...byMonth) : null)}
         {" · "}تغییر درآمد این ماه نسبت به ماه قبل: {money(delta)}
       </p>
-      <Panel
-        title="تاریخچه درآمدها"
-        subtitle="درآمدهای ثبت ماهانه نیز در همین فهرست قرار دارند."
-      >
+      <Panel title="تاریخچه درآمدها">
         {!rows.length ? (
           <Empty
             title="هنوز درآمدی برای این سال ثبت نشده"

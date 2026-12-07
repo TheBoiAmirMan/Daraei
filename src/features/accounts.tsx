@@ -42,7 +42,6 @@ export function Accounts() {
     <>
       <PageHeading
         title="حساب‌های من"
-        description="همه دارایی‌هایتان، در یک تصویر روشن."
         action={
           <Button onClick={() => setEdit(null)}>
             <Plus size={18} />
@@ -60,7 +59,6 @@ export function Accounts() {
       {!s.accounts.length ? (
         <Empty
           title="اولین حساب خود را اضافه کنید"
-          description="از حساب بانکی و پول نقد تا طلا و سرمایه‌گذاری؛ همه را اینجا ببینید."
           action={
             <Button onClick={() => setEdit(null)}>
               <Plus size={17} />

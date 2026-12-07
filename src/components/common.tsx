@@ -66,7 +66,7 @@ export function MoneyInput({
 }
 export function Empty({
   title = "هنوز اطلاعاتی ثبت نشده",
-  description = "با اولین ثبت، تصویر مالی شما اینجا شکل می‌گیرد.",
+  description,
   action,
 }: {
   title?: string;
@@ -79,7 +79,7 @@ export function Empty({
         <Inbox size={29} strokeWidth={1.4} />
       </div>
       <h3>{title}</h3>
-      <p>{description}</p>
+      {description && <p>{description}</p>}
       {action}
     </div>
   );
@@ -92,7 +92,7 @@ export function Stat({
 }: {
   label: string;
   value: number | null;
-  hint: string;
+  hint?: string;
   accent?: boolean;
 }) {
   const { moneyNumber, unit } = useData();
@@ -100,15 +100,17 @@ export function Stat({
     <div className={`stat ${accent ? "accent" : ""}`}>
       <div className="stat-label">
         {label}
-        <span title={hint}>
-          <CircleHelp size={14} />
-        </span>
+        {hint && (
+          <span title={hint}>
+            <CircleHelp size={14} />
+          </span>
+        )}
       </div>
       <strong>
         {moneyNumber(value)}
         <small>{value === null ? "" : unit}</small>
       </strong>
-      <p>{hint}</p>
+      {hint && <p>{hint}</p>}
     </div>
   );
 }
@@ -140,18 +142,15 @@ export function Panel({
 }
 export function PageHeading({
   title,
-  description,
   action,
 }: {
   title: string;
-  description: string;
   action?: ReactNode;
 }) {
   return (
     <div className="page-heading">
       <div>
         <h1>{title}</h1>
-        <p>{description}</p>
       </div>
       <div className="heading-action">{action}</div>
     </div>

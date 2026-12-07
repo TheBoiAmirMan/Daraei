@@ -55,7 +55,6 @@ export function Wishlist() {
     <>
       <PageHeading
         title="خریدهای من"
-        description="برای چیزهایی که دوست دارید، آگاهانه تصمیم بگیرید."
         action={
           <Button onClick={() => setEdit(null)}>
             <Plus size={18} />
@@ -108,8 +107,7 @@ export function Wishlist() {
           </div>
           {!rows.length ? (
             <Empty
-              title="جای خریدهای آینده‌تان اینجاست"
-              description="قیمت‌ها را خودتان وارد کنید و پیش از خرید، نتیجه را ببینید."
+              title="هنوز خریدی ثبت نشده"
               action={
                 <Button variant="outline" onClick={() => setEdit(null)}>
                   افزودن خرید
@@ -213,7 +211,7 @@ export function Wishlist() {
         </div>
         <aside>
           <Panel
-            title="اگر این‌ها را بخرم…"
+            title="شبیه‌سازی خرید"
             subtitle="خریدها را از لیست انتخاب کنید."
             className="simulator"
           >
@@ -257,16 +255,13 @@ export function Wishlist() {
             >
               پاک کردن انتخاب‌ها
             </Button>
-            <p className="form-note">
-              شبیه‌سازی و علامت «خریداری‌شده» موجودی حساب‌ها را تغییر نمی‌دهند.
-              پس از خرید واقعی، موجودی حساب را به‌روز کنید.
-            </p>
+            <p className="form-note">پس از خرید، موجودی حساب را به‌روز کنید.</p>
           </Panel>
         </aside>
       </div>
       {edit !== undefined && (
         <Modal
-          title={edit ? "ویرایش خرید" : "یک خواسته جدید"}
+          title={edit ? "ویرایش خرید" : "خرید جدید"}
           onClose={() => setEdit(undefined)}
         >
           <form

@@ -26,7 +26,6 @@ export function Debts() {
     <>
       <PageHeading
         title="بدهی‌ها و طلب‌ها"
-        description="تعهدها و پول‌هایی که قرار است برگردند، فراموش نمی‌شوند."
         action={
           <Button onClick={() => setEdit(null)}>
             <Plus size={18} />
@@ -35,29 +34,15 @@ export function Debts() {
         }
       />
       <div className="stats-grid two">
-        <Stat
-          label="بدهی باقی‌مانده"
-          value={totals("debt")}
-          hint="مبالغ پرداخت‌نشده"
-        />
-        <Stat
-          label="طلب باقی‌مانده"
-          value={totals("receivable")}
-          hint="مبالغ دریافت‌نشده"
-          accent
-        />
+        <Stat label="بدهی باقی‌مانده" value={totals("debt")} />
+        <Stat label="طلب باقی‌مانده" value={totals("receivable")} accent />
       </div>
       <p className="form-note">
-        ثبت بدهی و تسویه، موجودی حساب را خودکار تغییر نمی‌دهد. اثر نقدی را در
-        موجودی پایان ماه و تعدیل مربوط به اصل وام یا طلب ثبت کنید؛ این مبالغ
-        درآمد یا هزینه نیستند.
+        اثر نقدی وام و طلب را در موجودی و تعدیلات ماهانه ثبت کنید.
       </p>
       <Panel title="فهرست تعهدها">
         {!s.debts.length ? (
-          <Empty
-            title="هیچ بدهی یا طلبی ثبت نشده"
-            description="یک تصویر ساده و شفاف از تعهدهای مالی شما."
-          />
+          <Empty title="هیچ بدهی یا طلبی ثبت نشده" />
         ) : (
           <div className="table-wrap">
             <table>

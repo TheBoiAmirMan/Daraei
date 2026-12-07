@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  ArrowUpLeft,
   LayoutDashboard,
   Wallet,
   CalendarDays,
@@ -9,7 +8,6 @@ import {
   HandCoins,
   ChartNoAxesCombined,
   Settings as SettingsIcon,
-  ShieldCheck,
   ChevronLeft,
   Menu,
 } from "lucide-react";
@@ -73,8 +71,7 @@ export default function App() {
               alt="دارایی"
             />
           </button>
-          <p className="brand-caption">دید روشن به زندگی مالی</p>
-          <div className="nav-caption">فضای شخصی شما</div>
+
           <nav aria-label="منوی اصلی">
             {navigation.map(({ id, label, Icon }) => (
               <button
@@ -93,13 +90,6 @@ export default function App() {
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <div className="offline-note">
-              <ShieldCheck size={18} />
-              <div>
-                <strong>همیشه در اختیار شما</strong>
-                <small>محلی، شخصی، آفلاین</small>
-              </div>
-            </div>
             <div className="app-version">
               <span>Daraei</span>
               <span>v1.0.1</span>
@@ -116,25 +106,12 @@ export default function App() {
               >
                 <Menu size={19} />
               </button>
-              <span>فضای شخصی</span>
-              <ChevronLeft size={13} />
+
               <strong>{navigation.find((n) => n.id === page)?.label}</strong>
             </div>
-            <span className="local-badge">
-              <span className="status-dot" />
-              ذخیره‌سازی محلی <ShieldCheck size={14} />
-            </span>
           </header>
           <main className="main" key={page}>
-            <div className="page-content">
-              {content}
-              <footer className="page-footer">
-                <span>دارایی؛ برای آرامش خیال مالی شما.</span>
-                <span dir="ltr">
-                  Private. Simple. Insightful. <ArrowUpLeft size={12} />
-                </span>
-              </footer>
-            </div>
+            <div className="page-content">{content}</div>
           </main>
         </div>
       </div>

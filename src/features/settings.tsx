@@ -3,7 +3,6 @@ import {
   Download,
   Upload,
   FolderOpen,
-  ShieldCheck,
   Database,
   Sun,
   Moon,
@@ -56,10 +55,7 @@ export function Settings() {
   }
   return (
     <>
-      <PageHeading
-        title="تنظیمات"
-        description="دارایی شما، با انتخاب‌ها و قواعد خودتان."
-      />
+      <PageHeading title="تنظیمات" />
       <div className="settings-layout">
         <Panel
           title="واحد پول"
@@ -99,10 +95,7 @@ export function Settings() {
             <Button disabled={busy}>ذخیره واحد پول</Button>
           </form>
         </Panel>
-        <Panel
-          title="قواعد مالی"
-          subtitle="بودجه آزاد از حساب‌های فعال، نقدشونده و انتخاب‌شده محاسبه می‌شود."
-        >
+        <Panel title="قواعد مالی">
           <form
             key={`finance-${currency}-${s.settings.reserve}-${s.settings.commitments}-${s.settings.expectedSalary}`}
             onSubmit={async (e) => {
@@ -133,7 +126,7 @@ export function Settings() {
             <Button disabled={busy}>ذخیره قواعد مالی</Button>
           </form>
         </Panel>
-        <Panel title="ظاهر برنامه" subtitle="راحتی چشم، در هر ساعت از روز.">
+        <Panel title="ظاهر برنامه">
           <div className="theme-options">
             <button
               disabled={busy}
@@ -159,14 +152,6 @@ export function Settings() {
               <Sun size={24} />
               <span>روشن</span>
             </button>
-          </div>
-          <div className="privacy-box">
-            <ShieldCheck size={23} />
-            <h3>اطلاعات روی دستگاه شماست</h3>
-            <p>
-              بدون حساب کاربری، ردیابی و همگام‌سازی ابری. فایل SQLite و پشتیبان
-              JSON رمزگذاری‌شده نیستند.
-            </p>
           </div>
         </Panel>
         <Panel
@@ -253,10 +238,7 @@ export function Settings() {
             <Button disabled={busy}>ذخیره پشتیبان‌گیری</Button>
           </form>
         </Panel>
-        <Panel
-          title="اطلاعات در اختیار شماست"
-          subtitle="پشتیبان کامل برای بازیابی؛ اکسل و CSV برای بررسی بیشتر."
-        >
+        <Panel title="پشتیبان‌گیری و خروجی">
           <div className="export-actions">
             <Button
               variant="outline"
@@ -316,10 +298,7 @@ export function Settings() {
               />
             </label>
           </div>
-          <p className="form-note">
-            فایل پشتیبان شامل اطلاعات مالی و تنظیمات شماست و رمزگذاری نشده است.
-            هنگام بازیابی، ابتدا یک پشتیبان از اطلاعات فعلی ذخیره می‌شود.
-          </p>
+          <p className="form-note">فایل پشتیبان رمزگذاری نشده است.</p>
         </Panel>
         <Panel title="درباره دارایی">
           <div className="about-row">
@@ -329,13 +308,7 @@ export function Settings() {
           <code className="path" dir="ltr">
             {path}
           </code>
-          <p className="muted">Daraei · نسخه {APP_VERSION} · SQLite schema 2</p>
-          {import.meta.env.DEV && (
-            <p className="form-note">
-              حالت توسعه مرورگر: SQLite محلی در پوشه .dev. داده‌های نسخه دسکتاپ
-              در AppData جدا نگهداری می‌شوند.
-            </p>
-          )}
+          <p className="muted">نسخه {APP_VERSION}</p>
           <Button
             variant="destructive"
             onClick={() => {

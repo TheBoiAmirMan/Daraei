@@ -37,10 +37,7 @@ export function Monthly() {
   const [year, month] = key.split("-");
   return (
     <>
-      <PageHeading
-        title="ثبت ماهانه"
-        description="چند دقیقه در ماه، برای یک دید روشن در تمام سال."
-      />
+      <PageHeading title="ثبت ماهانه" />
       <div className="month-toolbar">
         <Field label="سال شمسی">
           <input
@@ -83,10 +80,7 @@ export function Monthly() {
         <MonthlyForm key={key} monthKey={key} />
       )}
       {s.months.length > 0 && (
-        <Panel
-          title="ماه‌های ثبت‌شده"
-          subtitle="برای ویرایش یا تکمیل، ماه مورد نظر را انتخاب کنید."
-        >
+        <Panel title="ماه‌های ثبت‌شده">
           <div className="month-chips">
             {[...s.months]
               .sort((a, b) => b.month.localeCompare(a.month))
@@ -287,7 +281,6 @@ function MonthlyForm({ monthKey }: { monthKey: string }) {
         </Panel>
         <Panel
           title="تعدیلات مالی"
-          subtitle="وام، تغییر ارزش دارایی و جابه‌جایی خارج از حساب‌ها."
           action={
             <Button
               type="button"
@@ -369,7 +362,7 @@ function MonthlyForm({ monthKey }: { monthKey: string }) {
           <textarea
             name="notes"
             defaultValue={existing?.notes}
-            placeholder="چیزی که می‌خواهید درباره این ماه به خاطر بسپارید…"
+            placeholder="یادداشت"
           />
           <Check
             name="sync"

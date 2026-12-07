@@ -43,10 +43,7 @@ export function Reports() {
     .reverse();
   return (
     <>
-      <PageHeading
-        title="گزارش‌ها"
-        description="پشت هر عدد، بخشی از مسیر مالی شماست."
-      />
+      <PageHeading title="گزارش‌ها" />
       <div className="filter-row">
         <Field label="سال">
           <select value={year} onChange={(e) => setYear(e.target.value)}>
