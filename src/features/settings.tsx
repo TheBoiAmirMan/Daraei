@@ -6,12 +6,12 @@ import {
   Database,
   Sun,
   Moon,
+  Monitor,
   Trash2,
   FileSpreadsheet,
 } from "lucide-react";
 import { useData } from "../data/context";
 import {
-  APP_VERSION,
   backupSchema,
   emptyState,
   makeBackup,
@@ -31,6 +31,14 @@ import {
   Panel,
 } from "../components/common";
 export function Settings() {
+  const [systemTheme, setSystemTheme] = useState(
+    () => localStorage.getItem("daraei-system-theme") === "true",
+  );
+  function selectTheme(system: boolean) {
+    localStorage.setItem("daraei-system-theme", String(system));
+    setSystemTheme(system);
+    window.dispatchEvent(new Event("daraei-theme"));
+  }
   const { s, path, commit, busy, notify, amount, unit, currency } = useData();
   const [restore, setRestore] = useState<{ data: State; date: string }>();
   const [erase, setErase] = useState(false);
@@ -57,258 +65,293 @@ export function Settings() {
     <>
       <PageHeading title="تنظیمات" />
       <div className="settings-layout">
-        <Panel
-          title="واحد پول"
-          subtitle="این واحد برای همه حساب‌ها، مبالغ و گزارش‌ها استفاده می‌شود."
-        >
-          <form
-            key={currency}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const next = String(
-                new FormData(e.currentTarget).get("currency"),
-              );
-              if (next === currency) return;
-              const settings = s.settings;
-              if (
-                s.accounts.length ||
-                s.incomes.length ||
-                s.debts.length ||
-                s.wishes.length ||
-                settings.reserve ||
-                settings.commitments ||
-                settings.expectedSalary
-              )
-                setCurrencyPending(next);
-              else await commit((d) => changeCurrency(d, next));
-            }}
+        <section className="settings-group">
+          <h2>ظاهر</h2>{" "}
+          <Panel title="ظاهر">
+            <div className="theme-options">
+              <button
+                disabled={busy}
+                className={
+                  !systemTheme && s.settings.theme === "dark" ? "active" : ""
+                }
+                onClick={() => {
+                  selectTheme(false);
+                  void commit((d) => {
+                    d.settings.theme = "dark";
+                  });
+                }}
+              >
+                <Moon size={24} />
+                <span>تاریک</span>
+              </button>
+              <button
+                disabled={busy}
+                className={
+                  !systemTheme && s.settings.theme === "light" ? "active" : ""
+                }
+                onClick={() => {
+                  selectTheme(false);
+                  void commit((d) => {
+                    d.settings.theme = "light";
+                  });
+                }}
+              >
+                <Sun size={24} />
+                <span>روشن</span>
+              </button>
+              <button
+                disabled={busy}
+                className={systemTheme ? "active" : ""}
+                onClick={() => selectTheme(true)}
+              >
+                <Monitor size={24} />
+                <span>سیستم</span>
+              </button>
+            </div>
+          </Panel>
+        </section>
+        <section className="settings-group">
+          <h2>تنظیمات مالی</h2>{" "}
+          <Panel title="تنظیمات مالی">
+            <form
+              key={`finance-${currency}-${s.settings.reserve}-${s.settings.commitments}-${s.settings.expectedSalary}`}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                await commit((d) => {
+                  d.settings.reserve = amount(f.get("reserve"));
+                  d.settings.commitments = amount(f.get("commitments"));
+                  d.settings.expectedSalary = amount(f.get("salary"));
+                });
+              }}
+            >
+              <Field
+                label={"ذخیره محافظت‌شده در حساب‌های قابل خرج (" + unit + ")"}
+                hint="مبالغ حساب‌های خارج از بودجه را دوباره اینجا وارد نکنید."
+              >
+                <MoneyInput name="reserve" value={s.settings.reserve} />
+              </Field>
+              <Field label={"تعهدات و هزینه‌های ضروری پیش رو (" + unit + ")"}>
+                <MoneyInput name="commitments" value={s.settings.commitments} />
+              </Field>
+              <Field
+                label={"حقوق مورد انتظار ماهانه (" + unit + ")"}
+                hint="این مبلغ تا ثبت دریافت، در درآمد واقعی لحاظ نمی‌شود."
+              >
+                <MoneyInput name="salary" value={s.settings.expectedSalary} />
+              </Field>
+              <Button disabled={busy}>ذخیره قواعد مالی</Button>
+            </form>
+          </Panel>
+          <Panel
+            title="حساب‌های قابل استفاده برای خرید"
+            subtitle="فقط حساب‌هایی که نقدشونده هستند و انتخاب کرده‌اید، در بودجه خرید قرار می‌گیرند."
           >
-            <Field label="ارز پایه">
-              <select name="currency" defaultValue={currency}>
-                {currencies.map((code) => (
-                  <option key={code} value={code}>
-                    {currencyLabel(code)} · {code}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Button disabled={busy}>ذخیره واحد پول</Button>
-          </form>
-        </Panel>
-        <Panel title="قواعد مالی">
-          <form
-            key={`finance-${currency}-${s.settings.reserve}-${s.settings.commitments}-${s.settings.expectedSalary}`}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              await commit((d) => {
-                d.settings.reserve = amount(f.get("reserve"));
-                d.settings.commitments = amount(f.get("commitments"));
-                d.settings.expectedSalary = amount(f.get("salary"));
-              });
-            }}
+            <div className="spendable-list">
+              {s.accounts.length ? (
+                s.accounts.map((a) => (
+                  <label key={a.id} className="check">
+                    <input
+                      type="checkbox"
+                      checked={a.spendable}
+                      disabled={busy || !a.liquid || !a.active}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        void commit((d) => {
+                          d.accounts.find((x) => x.id === a.id)!.spendable =
+                            checked;
+                        });
+                      }}
+                    />
+                    <span>
+                      {a.name}
+                      {!a.liquid ? " · غیرنقدشونده" : ""}
+                      {!a.active ? " · غیرفعال" : ""}
+                    </span>
+                  </label>
+                ))
+              ) : (
+                <p className="muted">هنوز حسابی ایجاد نشده است.</p>
+              )}
+            </div>
+          </Panel>
+          <Panel
+            title="واحد پول"
+            subtitle="این واحد برای همه حساب‌ها، مبالغ و گزارش‌ها استفاده می‌شود."
           >
-            <Field
-              label={"ذخیره محافظت‌شده در حساب‌های قابل خرج (" + unit + ")"}
-              hint="مبالغ حساب‌های خارج از بودجه را دوباره اینجا وارد نکنید."
+            <form
+              key={currency}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const next = String(
+                  new FormData(e.currentTarget).get("currency"),
+                );
+                if (next === currency) return;
+                const settings = s.settings;
+                if (
+                  s.accounts.length ||
+                  s.incomes.length ||
+                  s.debts.length ||
+                  s.wishes.length ||
+                  settings.reserve ||
+                  settings.commitments ||
+                  settings.expectedSalary
+                )
+                  setCurrencyPending(next);
+                else await commit((d) => changeCurrency(d, next));
+              }}
             >
-              <MoneyInput name="reserve" value={s.settings.reserve} />
-            </Field>
-            <Field label={"تعهدات و هزینه‌های ضروری پیش رو (" + unit + ")"}>
-              <MoneyInput name="commitments" value={s.settings.commitments} />
-            </Field>
-            <Field
-              label={"حقوق مورد انتظار ماهانه (" + unit + ")"}
-              hint="این مبلغ تا ثبت دریافت، در درآمد واقعی لحاظ نمی‌شود."
-            >
-              <MoneyInput name="salary" value={s.settings.expectedSalary} />
-            </Field>
-            <Button disabled={busy}>ذخیره قواعد مالی</Button>
-          </form>
-        </Panel>
-        <Panel title="ظاهر برنامه">
-          <div className="theme-options">
-            <button
-              disabled={busy}
-              className={s.settings.theme === "dark" ? "active" : ""}
-              onClick={() =>
-                commit((d) => {
-                  d.settings.theme = "dark";
-                })
-              }
-            >
-              <Moon size={24} />
-              <span>تاریک</span>
-            </button>
-            <button
-              disabled={busy}
-              className={s.settings.theme === "light" ? "active" : ""}
-              onClick={() =>
-                commit((d) => {
-                  d.settings.theme = "light";
-                })
-              }
-            >
-              <Sun size={24} />
-              <span>روشن</span>
-            </button>
-          </div>
-        </Panel>
-        <Panel
-          title="حساب‌های قابل استفاده برای خرید"
-          subtitle="فقط حساب‌هایی که نقدشونده هستند و انتخاب کرده‌اید، در بودجه خرید قرار می‌گیرند."
-        >
-          <div className="spendable-list">
-            {s.accounts.length ? (
-              s.accounts.map((a) => (
-                <label key={a.id} className="check">
-                  <input
-                    type="checkbox"
-                    checked={a.spendable}
-                    disabled={busy || !a.liquid || !a.active}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      void commit((d) => {
-                        d.accounts.find((x) => x.id === a.id)!.spendable =
-                          checked;
-                      });
-                    }}
-                  />
-                  <span>
-                    {a.name}
-                    {!a.liquid ? " · غیرنقدشونده" : ""}
-                    {!a.active ? " · غیرفعال" : ""}
-                  </span>
-                </label>
-              ))
-            ) : (
-              <p className="muted">هنوز حسابی ایجاد نشده است.</p>
-            )}
-          </div>
-        </Panel>
-        <Panel
-          title="پشتیبان‌گیری خودکار"
-          subtitle="پس از هر ذخیره موفق، یک فایل JSON محلی ساخته می‌شود."
-        >
-          <form
-            key={`backup-${s.settings.autoBackup}-${s.settings.backupPath}`}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              await commit((d) => {
-                d.settings.autoBackup = f.has("auto");
-                d.settings.backupPath = backupPath;
-              });
-            }}
-          >
-            <Check
-              name="auto"
-              label="پشتیبان‌گیری خودکار فعال باشد"
-              checked={s.settings.autoBackup}
-            />
-            <Field
-              label="پوشه پشتیبان"
-              hint="اگر خالی باشد، زیرپوشه backups کنار دیتابیس استفاده می‌شود."
-            >
-              <div className="input-action">
+              <Field label="ارز پایه">
+                <select name="currency" defaultValue={currency}>
+                  {currencies.map((code) => (
+                    <option key={code} value={code}>
+                      {currencyLabel(code)} · {code}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Button disabled={busy}>ذخیره واحد پول</Button>
+            </form>
+          </Panel>
+        </section>
+        <section className="settings-group">
+          <h2>اطلاعات و پشتیبان‌گیری</h2>{" "}
+          <Panel title="اطلاعات و پشتیبان‌گیری">
+            <div className="about-row">
+              <Database size={20} />
+              <span>محل ذخیره دیتابیس</span>
+            </div>
+            <code className="path" dir="ltr">
+              {path}
+            </code>
+            <div className="export-actions">
+              <Button
+                variant="outline"
+                disabled={exporting}
+                onClick={() =>
+                  run(() =>
+                    repository.exportFile(
+                      "daraei-backup.json",
+                      JSON.stringify(makeBackup(s), null, 2),
+                    ),
+                  )
+                }
+              >
+                <Download size={17} />
+                پشتیبان کامل JSON
+              </Button>
+              <Button
+                variant="outline"
+                disabled={exporting}
+                onClick={() => run(() => exportExcel(s))}
+              >
+                <FileSpreadsheet size={17} />
+                خروجی اکسل
+              </Button>
+              <Button
+                variant="outline"
+                disabled={exporting}
+                onClick={() =>
+                  run(() =>
+                    repository.exportFile("daraei-monthly.csv", csvReport(s)),
+                  )
+                }
+              >
+                <Download size={17} />
+                گزارش ماهانه CSV
+              </Button>
+              <label className="button outline import-label">
+                <Upload size={17} />
+                بازیابی پشتیبان
                 <input
-                  value={backupPath}
-                  dir="ltr"
-                  readOnly
-                  placeholder="پوشه پیش‌فرض برنامه"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="انتخاب پوشه پشتیبان"
-                  onClick={async () => {
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
                     try {
-                      const p = await repository.chooseBackupDirectory();
-                      if (p) setBackupPath(p);
-                    } catch (e) {
-                      notify(String(e));
+                      if (file.size > 20 * 1024 * 1024) throw new Error("size");
+                      const b = backupSchema.parse(
+                        JSON.parse(await file.text()),
+                      );
+                      setRestore({ data: b.data, date: b.exportedAt });
+                    } catch {
+                      notify(
+                        "پشتیبان معتبر نیست؛ نسخه، ساختار، تاریخ‌ها و ارتباط داده‌ها را بررسی کنید.",
+                      );
                     }
                   }}
-                >
-                  <FolderOpen size={18} />
-                </Button>
-              </div>
-            </Field>
-            <Button disabled={busy}>ذخیره پشتیبان‌گیری</Button>
-          </form>
-        </Panel>
-        <Panel title="پشتیبان‌گیری و خروجی">
-          <div className="export-actions">
-            <Button
-              variant="outline"
-              disabled={exporting}
-              onClick={() =>
-                run(() =>
-                  repository.exportFile(
-                    "daraei-backup.json",
-                    JSON.stringify(makeBackup(s), null, 2),
-                  ),
-                )
-              }
+                />
+              </label>
+            </div>
+            <p className="form-note">فایل پشتیبان رمزگذاری نشده است.</p>
+          </Panel>
+          <Panel
+            title="پشتیبان‌گیری خودکار"
+            subtitle="پس از هر ذخیره موفق، یک فایل JSON محلی ساخته می‌شود."
+          >
+            <form
+              key={`backup-${s.settings.autoBackup}-${s.settings.backupPath}`}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                await commit((d) => {
+                  d.settings.autoBackup = f.has("auto");
+                  d.settings.backupPath = backupPath;
+                });
+              }}
             >
-              <Download size={17} />
-              پشتیبان کامل JSON
-            </Button>
-            <Button
-              variant="outline"
-              disabled={exporting}
-              onClick={() => run(() => exportExcel(s))}
-            >
-              <FileSpreadsheet size={17} />
-              خروجی اکسل
-            </Button>
-            <Button
-              variant="outline"
-              disabled={exporting}
-              onClick={() =>
-                run(() =>
-                  repository.exportFile("daraei-monthly.csv", csvReport(s)),
-                )
-              }
-            >
-              <Download size={17} />
-              گزارش ماهانه CSV
-            </Button>
-            <label className="button outline import-label">
-              <Upload size={17} />
-              بازیابی پشتیبان
-              <input
-                type="file"
-                accept=".json,application/json"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  try {
-                    if (file.size > 20 * 1024 * 1024) throw new Error("size");
-                    const b = backupSchema.parse(JSON.parse(await file.text()));
-                    setRestore({ data: b.data, date: b.exportedAt });
-                  } catch {
-                    notify(
-                      "پشتیبان معتبر نیست؛ نسخه، ساختار، تاریخ‌ها و ارتباط داده‌ها را بررسی کنید.",
-                    );
-                  }
-                }}
+              <Check
+                name="auto"
+                label="پشتیبان‌گیری خودکار فعال باشد"
+                checked={s.settings.autoBackup}
               />
-            </label>
-          </div>
-          <p className="form-note">فایل پشتیبان رمزگذاری نشده است.</p>
-        </Panel>
-        <Panel title="درباره دارایی">
-          <div className="about-row">
-            <Database size={20} />
-            <span>محل ذخیره دیتابیس</span>
-          </div>
-          <code className="path" dir="ltr">
-            {path}
-          </code>
-          <p className="muted">نسخه {APP_VERSION}</p>
+              <Field
+                label="پوشه پشتیبان"
+                hint="اگر خالی باشد، زیرپوشه backups کنار دیتابیس استفاده می‌شود."
+              >
+                <div className="input-action">
+                  <input
+                    value={backupPath}
+                    dir="ltr"
+                    readOnly
+                    placeholder="پوشه پیش‌فرض برنامه"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="انتخاب پوشه پشتیبان"
+                    onClick={async () => {
+                      try {
+                        const p = await repository.chooseBackupDirectory();
+                        if (p) setBackupPath(p);
+                      } catch (e) {
+                        notify(String(e));
+                      }
+                    }}
+                  >
+                    <FolderOpen size={18} />
+                  </Button>
+                </div>
+              </Field>
+              <Button disabled={busy}>ذخیره پشتیبان‌گیری</Button>
+            </form>
+          </Panel>
+        </section>
+        <section className="settings-group">
+          <h2>درباره برنامه</h2>{" "}
+          <Panel title="درباره برنامه">
+            <img
+              className="brand-type"
+              src="/brand/logo-wordmark.webp"
+              alt="دارایی"
+            />
+          </Panel>
+        </section>{" "}
+        <details className="disclosure danger-zone">
+          <summary>حذف اطلاعات</summary>{" "}
           <Button
             variant="destructive"
             onClick={() => {
@@ -319,7 +362,7 @@ export function Settings() {
             <Trash2 size={16} />
             حذف تمام اطلاعات
           </Button>
-        </Panel>
+        </details>
       </div>
       {currencyPending && (
         <Modal

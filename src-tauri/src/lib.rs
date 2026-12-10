@@ -7,7 +7,7 @@ use std::{
 };
 use tauri::Manager;
 
-const TABLES: [(&str, &str); 8] = [
+const TABLES: [(&str, &str); 9] = [
     ("accounts", "accounts"),
     ("months", "monthly_records"),
     ("snapshots", "balance_snapshots"),
@@ -16,6 +16,7 @@ const TABLES: [(&str, &str); 8] = [
     ("debts", "debts"),
     ("payments", "debt_payments"),
     ("wishes", "wishlist_items"),
+    ("history", "historical_records"),
 ];
 struct Store {
     db: Mutex<Connection>,
@@ -126,7 +127,7 @@ fn validate(data: &Value) -> Result<(), String> {
                     return Err(invalid());
                 }
             }
-            if let Some(value) = obj.get("month") {
+            if let Some(value) = obj.get("month").filter(|_| key != "history") {
                 let value = value.as_str().ok_or_else(invalid)?;
                 let parts: Vec<&str> = value.split('-').collect();
                 if parts.len() != 2
@@ -221,7 +222,71 @@ fn validate(data: &Value) -> Result<(), String> {
             return Err(invalid());
         }
     }
+    let mut dates = std::collections::HashSet::new();
+    let mut periods = std::collections::HashSet::new();
+    for r in data["history"].as_array().ok_or_else(invalid)? {
+        let date = r["date"].as_str().ok_or_else(invalid)?;
+        let parts: Vec<i64> = date.split('/').map(|s| s.parse().unwrap_or(0)).collect();
+        let year = r["year"].as_i64().ok_or_else(invalid)?;
+        let period = r["period"].as_str().ok_or_else(invalid)?;
+        if parts.len() != 3
+            || !(1300..=1499).contains(&year)
+            || parts[0] != year
+            || !(1..=12).contains(&parts[1])
+            || !(1..=31).contains(&parts[2])
+            || date.len() != 10
+            || !["monthly", "annual"].contains(&period)
+            || (period == "monthly" && r["month"].as_i64() != Some(parts[1]))
+            || (period == "annual" && !r["month"].is_null())
+            || !dates.insert(date)
+            || !periods.insert(format!("{}:{}:{}", period, year, r["month"]))
+            || !r["notes"].is_string()
+        {
+            return Err(invalid());
+        }
+        let breaks = [
+            -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060,
+        ];
+        let mut previous = breaks[0];
+        let mut jump = 0;
+        for boundary in breaks.iter().skip(1) {
+            jump = boundary - previous;
+            if year < *boundary {
+                break;
+            }
+            previous = *boundary;
+        }
+        let mut n = year - previous;
+        if jump - n < 6 {
+            n = n - jump + (jump + 4) / 33 * 33;
+        }
+        let leap = ((n + 1) % 33 - 1) % 4 == 0;
+        let days = if parts[1] <= 6 {
+            31
+        } else if parts[1] <= 11 || leap {
+            30
+        } else {
+            29
+        };
+        if parts[2] > days {
+            return Err(invalid());
+        }
+        for field in ["assets", "income", "expenses", "liabilities", "receivables"] {
+            if field == "assets" || !r[field].is_null() {
+                let n = r[field].as_i64().ok_or_else(invalid)?;
+                if !(0..=1_000_000_000_000).contains(&n) {
+                    return Err(invalid());
+                }
+            }
+        }
+    }
     let settings = data["settings"].as_object().ok_or_else(invalid)?;
+    if let Some(years) = settings.get("financialYears") {
+        let years = years.as_array().ok_or_else(invalid)?;
+        if years.len() > 200 || years.iter().any(|y| !y.as_i64().map_or(false, |n| (1300..=1499).contains(&n))) {
+            return Err(invalid());
+        }
+    }
     let currency = settings
         .get("currency")
         .and_then(Value::as_str)
@@ -298,7 +363,7 @@ fn backup(data: &Value, folder: &Path, prefix: &str) -> Result<(), String> {
         prefix,
         stamp.format("%Y%m%d-%H%M%S-%f")
     ));
-    let value = json!({"schemaVersion":2,"appVersion":env!("CARGO_PKG_VERSION"),"exportedAt":stamp.to_rfc3339_opts(chrono::SecondsFormat::Millis,true),"data":data});
+    let value = json!({"schemaVersion":3,"appVersion":env!("CARGO_PKG_VERSION"),"exportedAt":stamp.to_rfc3339_opts(chrono::SecondsFormat::Millis,true),"data":data});
     fs::write(file, serde_json::to_vec_pretty(&value).map_err(err)?).map_err(err)
 }
 #[tauri::command]
@@ -407,7 +472,7 @@ pub fn run() {
             let db = Connection::open(&path)?;
             db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")?;
             let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-            if version > 2 {
+            if version > 3 {
                 return Err("Database belongs to a newer Daraei version".into());
             }
             if version == 0 {
@@ -415,6 +480,9 @@ pub fn run() {
             }
             if version < 2 {
                 db.execute_batch(include_str!("../migrations/002_currency.sql"))?;
+            }
+            if version < 3 {
+                db.execute_batch(include_str!("../migrations/003_history.sql"))?;
             }
             db.execute_batch("PRAGMA foreign_keys = ON;")?;
             app.manage(Store {

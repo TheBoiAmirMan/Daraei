@@ -34,6 +34,10 @@ fn database(path: &Path) -> Connection {
     let db = Connection::open(path).unwrap();
     db.execute_batch(include_str!("../migrations/001_initial.sql"))
         .unwrap();
+    db.execute_batch(include_str!("../migrations/002_currency.sql"))
+        .unwrap();
+    db.execute_batch(include_str!("../migrations/003_history.sql"))
+        .unwrap();
     db
 }
 fn sample() -> Value {
@@ -46,6 +50,31 @@ fn sample() -> Value {
     data["snapshots"] = json!([{"id":"s8","monthId":"m8","accountId":"bank","balance":70000000},{"id":"s9","monthId":"m9","accountId":"bank","balance":85000000}]);
     data["incomes"] = json!([{"id":"salary","title":"حقوق","amount":25000000,"type":"salary","date":"1405/09/01","month":"1405-09","status":"received","notes":"","source":"individual"}]);
     data
+}
+
+#[test]
+fn history_roundtrip_and_validation() {
+    let folder = TestFolder::new();
+    let mut db = database(&folder.database());
+    let mut data = sample();
+    data["history"] = json!([{"id":"h1","period":"annual","year":1403,"month":null,
+        "date":"1403/12/30","assets":120000000,"income":null,"expenses":null,
+        "liabilities":null,"receivables":null,"notes":""}]);
+    validate(&data).unwrap();
+    let before = data["accounts"].clone();
+    commit(&mut db, &folder.database(), data.clone(), 0, false).unwrap();
+    let loaded = read(&db, &folder.database()).unwrap();
+    assert_eq!(loaded["data"]["history"], data["history"]);
+    assert_eq!(loaded["data"]["accounts"], before);
+    data["history"][0]["year"] = json!(1404);
+    data["history"][0]["date"] = json!("1404/12/30");
+    assert!(validate(&data).is_err());
+    data["history"][0]["date"] = json!("1404/12/29");
+    validate(&data).unwrap();
+    let mut duplicate = data["history"][0].clone();
+    duplicate["id"] = json!("h2");
+    data["history"].as_array_mut().unwrap().push(duplicate);
+    assert!(validate(&data).is_err());
 }
 
 #[test]
@@ -89,7 +118,7 @@ fn restore_failure_rolls_back_and_keeps_safety_backup() {
     let contents: Value =
         serde_json::from_slice(&fs::read(files[0].as_ref().unwrap().path()).unwrap()).unwrap();
     assert_eq!(contents["data"], sample());
-    assert_eq!(contents["schemaVersion"], 2);
+    assert_eq!(contents["schemaVersion"], 3);
 }
 #[test]
 fn quick_balance_change_preserves_monthly_snapshots() {

@@ -261,11 +261,11 @@ describe("validation", () => {
     const s = fixture();
     expect(
       backupSchema.parse(JSON.parse(JSON.stringify(makeBackup(s)))),
-    ).toMatchObject({ schemaVersion: 2, data: s });
+    ).toMatchObject({ schemaVersion: 3, data: s });
   });
   it("rejects unknown backup versions", () =>
     expect(() =>
-      backupSchema.parse({ ...makeBackup(emptyState()), schemaVersion: 3 }),
+      backupSchema.parse({ ...makeBackup(emptyState()), schemaVersion: 4 }),
     ).toThrow());
   it("rejects dangling snapshot references", () => {
     const s = fixture();

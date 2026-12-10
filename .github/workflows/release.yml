@@ -1,0 +1,83 @@
+﻿name: Daraei release
+on:
+  push:
+    tags: ["release-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - if: matrix.platform == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - run: npm test
+      - if: matrix.platform == 'windows'
+        run: npm run test:e2e
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - if: matrix.platform == 'windows'
+        run: npm run desktop:build:slim
+      - if: matrix.platform == 'macos'
+        run: npm run tauri -- build --target universal-apple-darwin --config src-tauri/tauri.macos.conf.json
+      - if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory release-assets
+          $installer = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*-setup.exe')
+          if ($installer.Count -ne 1) { throw 'Expected one NSIS installer' }
+          Copy-Item $installer[0].FullName release-assets/Daraei-Windows-Setup.exe
+      - if: matrix.platform == 'macos'
+        run: |
+          mkdir -p release-assets
+          set -- src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          test "$#" -eq 1
+          cp "$1" release-assets/Daraei-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daraei-${{ matrix.platform }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: daraei-*
+          merge-multiple: true
+          path: release-assets
+      - working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum Daraei-Windows-Setup.exe Daraei-macOS.dmg > SHA256SUMS.txt
+          gh release create "$RELEASE_TAG" --verify-tag --draft --title Daraei --notes "نصب‌کننده‌های دارایی برای ویندوز و مک." Daraei-Windows-Setup.exe Daraei-macOS.dmg SHA256SUMS.txt
+          gh release edit "$RELEASE_TAG" --draft=false --latest

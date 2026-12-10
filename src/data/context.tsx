@@ -41,8 +41,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    if (envelope)
-      document.documentElement.dataset.theme = envelope.data.settings.theme;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      const system = localStorage.getItem("daraei-system-theme") === "true";
+      document.documentElement.dataset.theme = system
+        ? media.matches
+          ? "dark"
+          : "light"
+        : (envelope?.data.settings.theme ?? "dark");
+    };
+    applyTheme();
+    media.addEventListener("change", applyTheme);
+    window.addEventListener("daraei-theme", applyTheme);
+    return () => {
+      media.removeEventListener("change", applyTheme);
+      window.removeEventListener("daraei-theme", applyTheme);
+    };
   }, [envelope]);
   async function commit(edit: (s: State) => void, restore = false) {
     if (lock.current || !current.current) return false;

@@ -140,6 +140,10 @@ export const wishSchema = z.object({
   updatedAt: date,
 });
 export const settingsSchema = z.object({
+  financialYears: z
+    .array(z.number().int().min(1300).max(1499))
+    .max(200)
+    .default([]),
   currency: z
     .string()
     .regex(/^[A-Z]{3}$/)
@@ -151,6 +155,33 @@ export const settingsSchema = z.object({
   autoBackup: z.boolean(),
   backupPath: z.string().max(2048),
 });
+export const historicalRecordSchema = z
+  .object({
+    id,
+    period: z.enum(["monthly", "annual"]),
+    year: z.number().int().min(1300).max(1499),
+    month: z.number().int().min(1).max(12).nullable(),
+    date: jalaliDate,
+    assets: moneySchema,
+    income: moneySchema.nullable(),
+    expenses: moneySchema.nullable(),
+    liabilities: moneySchema.nullable(),
+    receivables: moneySchema.nullable(),
+    notes: text,
+  })
+  .superRefine((r, ctx) => {
+    if (
+      Number(r.date.slice(0, 4)) !== r.year ||
+      (r.period === "annual"
+        ? r.month !== null
+        : r.month !== Number(r.date.slice(5, 7)))
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "دوره با تاریخ سابقه سازگار نیست.",
+      });
+  });
+export type HistoricalRecord = z.infer<typeof historicalRecordSchema>;
 export const stateSchema = z
   .object({
     accounts: z.array(accountSchema).max(1000),
@@ -161,6 +192,7 @@ export const stateSchema = z
     debts: z.array(debtSchema).max(10000),
     payments: z.array(paymentSchema).max(100000),
     wishes: z.array(wishSchema).max(10000),
+    history: z.array(historicalRecordSchema).max(10000).default([]),
     settings: settingsSchema,
   })
   .superRefine((s, ctx) => {
@@ -174,11 +206,20 @@ export const stateSchema = z
       s.debts,
       s.payments,
       s.wishes,
+      s.history,
     ])
       if (new Set(rows.map((r) => r.id)).size !== rows.length)
         fail("شناسه تکراری در فایل وجود دارد.");
     if (new Set(s.months.map((r) => r.month)).size !== s.months.length)
       fail("ماه تکراری است.");
+    if (
+      new Set(s.history.map((r) => r.date)).size !== s.history.length ||
+      new Set(s.history.map((r) => r.period + ":" + r.year + ":" + r.month))
+        .size !== s.history.length
+    )
+      fail(
+        "برای این تاریخ یا دوره سابقه‌ای ثبت شده است؛ همان سابقه را ویرایش کنید.",
+      );
     if (
       new Set(s.snapshots.map((r) => r.monthId + ":" + r.accountId)).size !==
       s.snapshots.length
@@ -271,7 +312,9 @@ export const emptyState = (): State => ({
   debts: [],
   payments: [],
   wishes: [],
+  history: [],
   settings: {
+    financialYears: [],
     currency: "IRT",
     theme: "dark",
     reserve: 0,
@@ -284,13 +327,13 @@ export const emptyState = (): State => ({
 export const newId = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
 export const backupSchema = z.object({
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   appVersion: z.string(),
   exportedAt: date,
   data: stateSchema,
 });
 export const makeBackup = (data: State) => ({
-  schemaVersion: 2 as const,
+  schemaVersion: 3 as const,
   appVersion: APP_VERSION,
   exportedAt: now(),
   data,

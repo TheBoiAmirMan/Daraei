@@ -18,6 +18,7 @@ import {
 export function Debts() {
   const { s, commit, busy, amount, money, unit } = useData();
   const [edit, setEdit] = useState<Debt | null | undefined>();
+  const [section, setSection] = useState<Debt["type"]>("debt");
   const [pay, setPay] = useState<Debt>();
   const [history, setHistory] = useState<Debt>();
   const totals = (type: Debt["type"]) =>
@@ -25,7 +26,7 @@ export function Debts() {
   return (
     <>
       <PageHeading
-        title="بدهی‌ها و طلب‌ها"
+        title="بدهی و طلب"
         action={
           <Button onClick={() => setEdit(null)}>
             <Plus size={18} />
@@ -40,8 +41,22 @@ export function Debts() {
       <p className="form-note">
         اثر نقدی وام و طلب را در موجودی و تعدیلات ماهانه ثبت کنید.
       </p>
-      <Panel title="فهرست تعهدها">
-        {!s.debts.length ? (
+      <div className="tabs" aria-label="نوع تعهد">
+        <button
+          className={section === "debt" ? "active" : ""}
+          onClick={() => setSection("debt")}
+        >
+          بدهی‌های من
+        </button>
+        <button
+          className={section === "receivable" ? "active" : ""}
+          onClick={() => setSection("receivable")}
+        >
+          طلب‌های من
+        </button>
+      </div>
+      <Panel title={section === "debt" ? "بدهی‌های من" : "طلب‌های من"}>
+        {!s.debts.some((d) => d.type === section) ? (
           <Empty title="هیچ بدهی یا طلبی ثبت نشده" />
         ) : (
           <div className="table-wrap">
@@ -57,59 +72,59 @@ export function Debts() {
                 </tr>
               </thead>
               <tbody>
-                {s.debts.map((d) => (
-                  <tr key={d.id}>
-                    <td>
-                      <strong>{d.title}</strong>
-                      <small>
-                        {d.remaining === 0
-                          ? "تسویه‌شده"
-                          : d.includedInAssets
-                            ? "در ارزش حساب‌ها لحاظ شده"
-                            : "باز"}
-                      </small>
-                    </td>
-                    <td>
-                      <span
-                        className={`badge ${d.type === "receivable" ? "success" : ""}`}
-                      >
-                        {d.type === "debt" ? "بدهی" : "طلب"}
-                      </span>
-                    </td>
-                    <td>{money(d.initial)}</td>
-                    <td>{money(d.remaining)}</td>
-                    <td dir="ltr">{d.due || "—"}</td>
-                    <td>
-                      <div className="row-actions">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={d.remaining === 0}
-                          onClick={() => setPay(d)}
-                        >
-                          <HandCoins size={15} />
-                          تسویه
-                        </Button>
-                        <Button
-                          aria-label={`ویرایش ${d.title}`}
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setEdit(d)}
-                        >
-                          <Pencil size={15} />
-                        </Button>
-                        <Button
-                          aria-label="تاریخچه پرداخت"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setHistory(d)}
-                        >
-                          <History size={15} />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {s.debts
+                  .filter((d) => d.type === section)
+                  .map((d) => (
+                    <tr key={d.id}>
+                      <td>
+                        <strong>{d.title}</strong>
+                        <small>
+                          {d.remaining === 0
+                            ? "تسویه‌شده"
+                            : d.includedInAssets
+                              ? "در ارزش حساب‌ها لحاظ شده"
+                              : "باز"}
+                        </small>
+                      </td>
+                      <td>
+                        <span className="badge">
+                          {d.type === "debt" ? "بدهی" : "طلب"}
+                        </span>
+                      </td>
+                      <td>{money(d.initial)}</td>
+                      <td>{money(d.remaining)}</td>
+                      <td dir="ltr">{d.due || "—"}</td>
+                      <td>
+                        <div className="row-actions">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={d.remaining === 0}
+                            onClick={() => setPay(d)}
+                          >
+                            <HandCoins size={15} />
+                            تسویه
+                          </Button>
+                          <Button
+                            aria-label={`ویرایش ${d.title}`}
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setEdit(d)}
+                          >
+                            <Pencil size={15} />
+                          </Button>
+                          <Button
+                            aria-label="تاریخچه پرداخت"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setHistory(d)}
+                          >
+                            <History size={15} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
@@ -244,24 +259,26 @@ export function Debts() {
           onClose={() => setHistory(undefined)}
         >
           {s.payments.some((p) => p.debtId === history.id) ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>تاریخ</th>
-                  <th>مبلغ تسویه</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.payments
-                  .filter((p) => p.debtId === history.id)
-                  .map((p) => (
-                    <tr key={p.id}>
-                      <td>{p.date}</td>
-                      <td>{money(p.amount)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>تاریخ</th>
+                    <th>مبلغ تسویه</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.payments
+                    .filter((p) => p.debtId === history.id)
+                    .map((p) => (
+                      <tr key={p.id}>
+                        <td>{p.date}</td>
+                        <td>{money(p.amount)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <Empty description="هنوز تسویه‌ای ثبت نشده است." />
           )}

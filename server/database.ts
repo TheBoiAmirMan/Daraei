@@ -16,6 +16,7 @@ const tables = [
   ["debts", "debts"],
   ["payments", "debt_payments"],
   ["wishes", "wishlist_items"],
+  ["history", "historical_records"],
 ] as const;
 export class LocalDatabase {
   db: DatabaseSync;
@@ -25,7 +26,7 @@ export class LocalDatabase {
     const version = Number(
       this.db.prepare("PRAGMA user_version").get()!.user_version,
     );
-    if (version > 2) {
+    if (version > 3) {
       this.db.close();
       throw new Error("این پایگاه داده متعلق به نسخه جدیدتری از دارایی است.");
     }
@@ -41,6 +42,13 @@ export class LocalDatabase {
       this.db.exec(
         readFileSync(
           new URL("../src-tauri/migrations/002_currency.sql", import.meta.url),
+          "utf8",
+        ),
+      );
+    if (version < 3)
+      this.db.exec(
+        readFileSync(
+          new URL("../src-tauri/migrations/003_history.sql", import.meta.url),
           "utf8",
         ),
       );

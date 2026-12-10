@@ -1,31 +1,51 @@
+import { FinancialYear } from "../components/financial-year";
+import { HistoryRecords, HistoricalTrend } from "./history";
 import { useState } from "react";
 import { useData } from "../data/context";
 import { reportRows, receivedIncome } from "../domain/finance";
 import { currentMonth, monthLabel, number } from "../lib/format";
 import { Distribution, FinancialChart } from "../components/charts";
-import { Empty, Field, PageHeading, Panel, Stat } from "../components/common";
-export function Reports() {
+import {
+  Empty,
+  Field,
+  financialTone,
+  PageHeading,
+  Panel,
+  Stat,
+} from "../components/common";
+export function Reports({
+  year: financialYear,
+  setYear,
+}: {
+  year: string;
+  setYear: (year: string) => void;
+}) {
   const { s, money, moneyNumber, unit } = useData();
-  const [year, setYear] = useState(currentMonth().slice(0, 4));
-  const [range, setRange] = useState("all");
+  const [range, setRange] = useState(financialYear === "all" ? "all" : "year");
+  const current =
+    financialYear === "all" || financialYear === currentMonth().slice(0, 4)
+      ? currentMonth()
+      : financialYear + "-12";
+  const [year, month] = current.split("-").map(Number);
+  const offset = range === "3" ? 2 : 5;
+  const monthIndex = year * 12 + month - 1 - offset;
+  const from =
+    range === "all"
+      ? financialYear === "all"
+        ? ""
+        : financialYear + "-01"
+      : range === "year"
+        ? year + "-01"
+        : Math.floor(monthIndex / 12) +
+          "-" +
+          String((monthIndex % 12) + 1).padStart(2, "0");
+  const inRange = (key: string) =>
+    (financialYear === "all" || key.startsWith(financialYear)) &&
+    (!from || key >= from) &&
+    key <= current;
   const all = reportRows(s);
-  const scoped = {
-    ...s,
-    months: s.months.filter((m) => year === "all" || m.month.startsWith(year)),
-  };
-  let rows = reportRows(scoped);
-  if (range !== "all" && rows.length) {
-    const [y, m] = rows.at(-1)!.month.split("-").map(Number);
-    rows = rows.filter((r) => {
-      const [a, b] = r.month.split("-").map(Number);
-      return y * 12 + m - a * 12 - b < Number(range);
-    });
-  }
-  const incomeRows = s.incomes.filter(
-    (i) =>
-      (year === "all" || i.month.startsWith(year)) &&
-      (range === "all" || rows.some((r) => r.month === i.month)),
-  );
+  const rows = all.filter((r) => inRange(r.month));
+  const incomeRows = s.incomes.filter((i) => inRange(i.month));
   const inc = receivedIncome(incomeRows),
     salary = receivedIncome(incomeRows.filter((i) => i.type === "salary"));
   const known = rows.filter((r) => r.expenses !== null);
@@ -45,29 +65,42 @@ export function Reports() {
     <>
       <PageHeading title="گزارش‌ها" />
       <div className="filter-row">
-        <Field label="سال">
-          <select value={year} onChange={(e) => setYear(e.target.value)}>
-            <option value="all">همه سال‌ها</option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {number(Number(y)).replace(/٬/g, "")}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <FinancialYear
+          s={s}
+          value={financialYear}
+          onChange={(value) => {
+            setYear(value);
+            setRange("all");
+          }}
+          all
+        />
         <Field label="بازه زمانی">
           <select value={range} onChange={(e) => setRange(e.target.value)}>
-            <option value="all">همه ماه‌های ثبت‌شده</option>
+            <option value="all">همه زمان‌ها</option>
             <option value="3">سه ماه اخیر</option>
             <option value="6">شش ماه اخیر</option>
-            <option value="12">یک سال اخیر</option>
+            <option value="year">
+              {financialYear === "all" ||
+              financialYear === currentMonth().slice(0, 4)
+                ? "امسال"
+                : "سال انتخاب‌شده"}
+            </option>
           </select>
         </Field>
       </div>
+      <Panel title="روند تاریخی دارایی (تومان)">
+        <HistoricalTrend year={financialYear} />
+      </Panel>
+      <HistoryRecords year={financialYear} />
+      <h2 className="section-title">گزارش ثبت‌های تفصیلی · {unit}</h2>
       <div className="stats-grid">
         <Stat
           label="درآمد کل"
-          value={inc}
+          value={
+            rows.length || incomeRows.some((i) => i.status === "received")
+              ? inc
+              : null
+          }
           hint={`حقوق ${money(salary)} · سایر ${money(inc - salary)}`}
           accent
         />
@@ -79,6 +112,7 @@ export function Reports() {
         <Stat
           label="پس‌انداز برآوردی"
           value={known.length ? savings : null}
+          signed
           hint={`نرخ پس‌انداز: ${knownIncome > 0 ? number((savings / knownIncome) * 100) + "٪" : "نامشخص"}`}
         />
         <Stat
@@ -109,112 +143,155 @@ export function Reports() {
       </p>
       <div className="chart-grid">
         <Panel title="روند موجودی">
-          <FinancialChart s={scoped} range={range} />
+          <FinancialChart s={s} range="all" from={from} to={current} />
         </Panel>
         <Panel title="درآمد و مخارج برآوردی">
-          <FinancialChart s={scoped} range={range} kind="cashflow" />
-        </Panel>
-        <Panel title="روند پس‌انداز برآوردی">
-          <FinancialChart s={scoped} range={range} kind="savings" />
-        </Panel>
-        <Panel
-          title="روند خالص دارایی"
-          subtitle="بر مبنای تاریخ ثبت تعهدها و تسویه‌ها"
-        >
-          <FinancialChart s={scoped} range={range} kind="worth" />
+          <FinancialChart
+            s={s}
+            range="all"
+            from={from}
+            to={current}
+            kind="cashflow"
+          />
         </Panel>
       </div>
-      <Panel
-        title="عملکرد ماهانه"
-        subtitle={
-          "ماه‌های ثبت‌نشده صفر در نظر گرفته نمی‌شوند. واحد مبالغ: " + unit
-        }
-      >
-        {!rows.length ? (
-          <Empty />
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>ماه</th>
-                  <th>حقوق</th>
-                  <th>سایر درآمد</th>
-                  <th>درآمد کل</th>
-                  <th>مخارج برآوردی</th>
-                  <th>پس‌انداز برآوردی</th>
-                  <th>تغییر موجودی</th>
-                  <th>تعدیل ارزش / جریان</th>
-                  <th>نرخ پس‌انداز</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.month}>
-                    <td>{monthLabel(r.month)}</td>
-                    <td>{moneyNumber(r.salary)}</td>
-                    <td>{moneyNumber(r.other)}</td>
-                    <td>{moneyNumber(r.income)}</td>
-                    <td
-                      className={
-                        r.expenses !== null && r.expenses < 0 ? "danger" : ""
-                      }
-                    >
-                      {moneyNumber(r.expenses)}
-                    </td>
-                    <td>{moneyNumber(r.savings)}</td>
-                    <td>{moneyNumber(r.change)}</td>
-                    <td>{moneyNumber(r.adjustments)}</td>
-                    <td>{r.rate === null ? "نامشخص" : number(r.rate) + "٪"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-      <Panel title="مقایسه سال‌ها">
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>سال</th>
-                <th>حقوق دریافتی</th>
-                <th>سایر درآمدها</th>
-                <th>کل درآمد</th>
-                <th>ماه‌های نهایی</th>
-              </tr>
-            </thead>
-            <tbody>
-              {years.map((y) => {
-                const i = s.incomes.filter((i) => i.month.startsWith(y));
-                return (
-                  <tr key={y}>
-                    <td>{y}</td>
-                    <td>
-                      {money(
-                        receivedIncome(i.filter((i) => i.type === "salary")),
-                      )}
-                    </td>
-                    <td>
-                      {money(
-                        receivedIncome(i.filter((i) => i.type !== "salary")),
-                      )}
-                    </td>
-                    <td>{money(receivedIncome(i))}</td>
-                    <td>
-                      {number(all.filter((r) => r.month.startsWith(y)).length)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <details className="disclosure">
+        <summary>تحلیل پس‌انداز و خالص دارایی</summary>
+        <div className="chart-grid">
+          <Panel title="روند پس‌انداز برآوردی">
+            <FinancialChart
+              s={s}
+              range="all"
+              from={from}
+              to={current}
+              kind="savings"
+            />
+          </Panel>
+          <Panel
+            title="روند خالص دارایی"
+            subtitle="بر مبنای تاریخ ثبت تعهدها و تسویه‌ها"
+          >
+            <FinancialChart
+              s={s}
+              range="all"
+              from={from}
+              to={current}
+              kind="worth"
+            />
+          </Panel>
         </div>
-      </Panel>
-      <Panel title="توزیع فعلی دارایی">
-        <Distribution s={s} />
-      </Panel>
+      </details>
+      <details className="disclosure">
+        <summary>تاریخچه مالی و مقایسه سال‌ها</summary>
+        <Panel
+          title="عملکرد ماهانه"
+          subtitle={
+            "ماه‌های ثبت‌نشده صفر در نظر گرفته نمی‌شوند. واحد مبالغ: " + unit
+          }
+        >
+          {!rows.length ? (
+            <Empty />
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ماه</th>
+                    <th>حقوق</th>
+                    <th>سایر درآمد</th>
+                    <th>درآمد کل</th>
+                    <th>مخارج برآوردی</th>
+                    <th>پس‌انداز برآوردی</th>
+                    <th>تغییر موجودی</th>
+                    <th>تعدیل ارزش / جریان</th>
+                    <th>نرخ پس‌انداز</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.month}>
+                      <td>{monthLabel(r.month)}</td>
+                      <td>{moneyNumber(r.salary)}</td>
+                      <td>{moneyNumber(r.other)}</td>
+                      <td>{moneyNumber(r.income)}</td>
+                      <td
+                        className={
+                          r.expenses !== null && r.expenses < 0 ? "danger" : ""
+                        }
+                      >
+                        {moneyNumber(r.expenses)}
+                      </td>
+                      <td className={financialTone(r.savings)}>
+                        {moneyNumber(r.savings)}
+                      </td>
+                      <td className={financialTone(r.change)}>
+                        {moneyNumber(r.change)}
+                      </td>
+                      <td>{moneyNumber(r.adjustments)}</td>
+                      <td>
+                        {r.rate === null ? "نامشخص" : number(r.rate) + "٪"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+        {years.length > 1 && (
+          <Panel title="مقایسه سال‌ها">
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>سال</th>
+                    <th>حقوق دریافتی</th>
+                    <th>سایر درآمدها</th>
+                    <th>کل درآمد</th>
+                    <th>ماه‌های نهایی</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {years.map((y) => {
+                    const i = s.incomes.filter((i) => i.month.startsWith(y));
+                    return (
+                      <tr key={y}>
+                        <td>{y}</td>
+                        <td>
+                          {money(
+                            receivedIncome(
+                              i.filter((i) => i.type === "salary"),
+                            ),
+                          )}
+                        </td>
+                        <td>
+                          {money(
+                            receivedIncome(
+                              i.filter((i) => i.type !== "salary"),
+                            ),
+                          )}
+                        </td>
+                        <td>{money(receivedIncome(i))}</td>
+                        <td>
+                          {number(
+                            all.filter((r) => r.month.startsWith(y)).length,
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        )}
+      </details>
+      <details className="disclosure">
+        <summary>ترکیب دارایی</summary>
+        <Panel title="توزیع فعلی دارایی">
+          <Distribution s={s} />
+        </Panel>
+      </details>
     </>
   );
 }

@@ -106,14 +106,7 @@ export function Wishlist() {
             ))}
           </div>
           {!rows.length ? (
-            <Empty
-              title="هنوز خریدی ثبت نشده"
-              action={
-                <Button variant="outline" onClick={() => setEdit(null)}>
-                  افزودن خرید
-                </Button>
-              }
-            />
+            <Empty title="هنوز خریدی ثبت نشده" />
           ) : (
             <div className="wish-list">
               {rows.map((w) => (
@@ -148,7 +141,9 @@ export function Wishlist() {
                     <strong>{money(w.price)}</strong>
                   </div>
                   <div className="wish-bottom">
-                    <span className={`badge ${w.purchased ? "" : "success"}`}>
+                    <span
+                      className={`badge ${w.purchased ? "success" : w.price <= budget.available ? "" : "over-budget"}`}
+                    >
                       {w.purchased
                         ? "خریداری‌شده"
                         : w.price <= budget.available
@@ -215,7 +210,7 @@ export function Wishlist() {
             subtitle="خریدها را از لیست انتخاب کنید."
             className="simulator"
           >
-            <Calculator size={27} className="teal" />
+            <Calculator size={27} />
             <dl>
               <div>
                 <dt>جمع خریدهای انتخابی</dt>
@@ -227,7 +222,7 @@ export function Wishlist() {
               </div>
               <div>
                 <dt>بودجه آزاد باقی‌مانده</dt>
-                <dd className="teal">{money(sim.available)}</dd>
+                <dd>{money(sim.available)}</dd>
               </div>
               <div>
                 <dt>کسری احتمالی</dt>

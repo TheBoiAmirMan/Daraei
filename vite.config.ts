@@ -8,7 +8,7 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     host: "127.0.0.1",
-    watch: { ignored: ["**/src-tauri/target/**"] },
+    watch: { ignored: ["**/src-tauri/target/**", "**/.dev/**"] },
   },
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
   clearScreen: false,

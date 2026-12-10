@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { CheckCircle2, FilePenLine, Save, CircleAlert } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CheckCircle2, Save, CircleAlert } from "lucide-react";
+import { FinancialYear } from "../components/financial-year";
+import { Incomes } from "./incomes";
 import { useData } from "../data/context";
 import {
   adjustmentTypes,
@@ -14,47 +16,42 @@ import {
   receivedIncome,
   setMonthlyIncome,
 } from "../domain/finance";
-import {
-  currentMonth,
-  digits,
-  monthLabel,
-  months,
-  number,
-} from "../lib/format";
+import { currentMonth, monthLabel, months, number } from "../lib/format";
 import { Button } from "../components/ui/button";
 import {
   Check,
   Empty,
   Field,
+  financialTone,
   MoneyInput,
   PageHeading,
   Panel,
   Stat,
 } from "../components/common";
-export function Monthly() {
+export function Monthly({
+  shortcut,
+  year: selectedYear,
+  setYear,
+}: {
+  shortcut?: ReactNode;
+  year: string;
+  setYear: (year: string) => void;
+}) {
   const { s } = useData();
-  const [key, setKey] = useState(currentMonth());
-  const [year, month] = key.split("-");
+  const [month, setMonth] = useState("01");
+  const year =
+    selectedYear === "all" ? currentMonth().slice(0, 4) : selectedYear;
+  const key = year + "-" + month;
   return (
     <>
-      <PageHeading title="ثبت ماهانه" />
+      <PageHeading title="ثبت ماهانه" action={shortcut} />
       <div className="month-toolbar">
-        <Field label="سال شمسی">
-          <input
-            aria-label="سال شمسی"
-            value={year}
-            inputMode="numeric"
-            onChange={(e) => {
-              const y = digits(e.target.value);
-              if (/^\d{0,4}$/.test(y)) setKey(`${y}-${month}`);
-            }}
-          />
-        </Field>
+        <FinancialYear s={s} value={year} onChange={setYear} />
         <Field label="ماه">
           <select
             aria-label="ماه"
             value={month}
-            onChange={(e) => setKey(`${year}-${e.target.value}`)}
+            onChange={(e) => setMonth(e.target.value)}
           >
             {months.map((m, i) => (
               <option key={m} value={String(i + 1).padStart(2, "0")}>
@@ -71,6 +68,31 @@ export function Monthly() {
               : "ثبت نشده"}
         </span>
       </div>
+      <div className="year-months" role="group" aria-label="ماه‌های سال مالی">
+        {months.map((label, index) => {
+          const value = String(index + 1).padStart(2, "0");
+          const status = s.months.find(
+            (r) => r.month === year + "-" + value,
+          )?.status;
+          return (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={month === value}
+              onClick={() => setMonth(value)}
+            >
+              <strong>{label}</strong>
+              <small>
+                {status === "final"
+                  ? "نهایی"
+                  : status === "draft"
+                    ? "پیش‌نویس"
+                    : "ثبت نشده"}
+              </small>
+            </button>
+          );
+        })}
+      </div>
       {!s.accounts.length ? (
         <Empty
           title="ابتدا یک حساب بسازید"
@@ -79,28 +101,10 @@ export function Monthly() {
       ) : (
         <MonthlyForm key={key} monthKey={key} />
       )}
-      {s.months.length > 0 && (
-        <Panel title="ماه‌های ثبت‌شده">
-          <div className="month-chips">
-            {[...s.months]
-              .sort((a, b) => b.month.localeCompare(a.month))
-              .map((m) => (
-                <Button
-                  variant="outline"
-                  key={m.id}
-                  onClick={() => setKey(m.month)}
-                >
-                  {m.status === "final" ? (
-                    <CheckCircle2 size={15} />
-                  ) : (
-                    <FilePenLine size={15} />
-                  )}{" "}
-                  {monthLabel(m.month)}
-                </Button>
-              ))}
-          </div>
-        </Panel>
-      )}
+      <details className="disclosure">
+        <summary>سوابق و مدیریت درآمدها</summary>
+        <Incomes />
+      </details>
     </>
   );
 }
@@ -267,6 +271,11 @@ function MonthlyForm({ monthKey }: { monthKey: string }) {
           title="درآمد این ماه"
           subtitle="مجموع دریافتی‌ها را وارد کنید؛ درآمدهای مستقل قبلی دوباره جمع نمی‌شوند."
         >
+          {s.settings.expectedSalary > 0 && (
+            <p className="form-note">
+              حقوق مورد انتظار: {money(s.settings.expectedSalary)}
+            </p>
+          )}
           <div className="form-grid">
             <Field label={"کل حقوق دریافتی (" + unit + ")"}>
               <MoneyInput name="salary" value={initialSalary} />
@@ -279,85 +288,93 @@ function MonthlyForm({ monthKey }: { monthKey: string }) {
             درآمد تجمیعیِ پیش‌نویس تا ثبت نهایی در درآمد واقعی محاسبه نمی‌شود.
           </p>
         </Panel>
-        <Panel
-          title="تعدیلات مالی"
-          action={
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setAdjustments((a) => [
-                  ...a,
-                  { id: newId(), type: "valuation", amount: 0, notes: "" },
-                ])
-              }
-            >
-              افزودن تعدیل
-            </Button>
-          }
-        >
-          {adjustments.length === 0 ? (
-            <p className="muted">
-              اگر فقط درآمد و هزینه داشته‌اید، این بخش را خالی بگذارید.
+        <details className="disclosure">
+          <summary>تعدیلات مالی (اختیاری)</summary>
+          <Panel
+            title="تعدیلات مالی"
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setAdjustments((a) => [
+                    ...a,
+                    { id: newId(), type: "valuation", amount: 0, notes: "" },
+                  ])
+                }
+              >
+                افزودن تعدیل
+              </Button>
+            }
+          >
+            {adjustments.length === 0 ? (
+              <p className="muted">
+                اگر فقط درآمد و هزینه داشته‌اید، این بخش را خالی بگذارید.
+              </p>
+            ) : (
+              adjustments.map((a, i) => (
+                <div className="adjustment-row" key={a.id}>
+                  <select
+                    aria-label="نوع تعدیل"
+                    value={a.type}
+                    onChange={(e) =>
+                      setAdjustments((rows) =>
+                        rows.map((r, j) =>
+                          i === j
+                            ? {
+                                ...r,
+                                type: e.target.value as Adjustment["type"],
+                              }
+                            : r,
+                        ),
+                      )
+                    }
+                  >
+                    {Object.entries(adjustmentTypes).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                  <MoneyInput
+                    label={"مبلغ تعدیل (" + unit + ")"}
+                    name={"adjustment-" + a.id}
+                    value={a.amount}
+                  />
+                  <input
+                    aria-label="توضیح تعدیل"
+                    placeholder="توضیح"
+                    value={a.notes}
+                    onChange={(e) =>
+                      setAdjustments((rows) =>
+                        rows.map((r, j) =>
+                          i === j ? { ...r, notes: e.target.value } : r,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() =>
+                      setAdjustments((rows) =>
+                        rows.filter((r) => r.id !== a.id),
+                      )
+                    }
+                  >
+                    حذف
+                  </Button>
+                </div>
+              ))
+            )}
+            <p className="form-note">
+              اثر تعدیل را با علامت وارد کنید: وام دریافتی مثبت، بازپرداخت اصل
+              وام و قرض دادن منفی. انتقال بین حساب‌های خودتان صفر است. تغییر
+              محدوده حساب‌ها را نیز تعدیل کنید.
             </p>
-          ) : (
-            adjustments.map((a, i) => (
-              <div className="adjustment-row" key={a.id}>
-                <select
-                  aria-label="نوع تعدیل"
-                  value={a.type}
-                  onChange={(e) =>
-                    setAdjustments((rows) =>
-                      rows.map((r, j) =>
-                        i === j
-                          ? { ...r, type: e.target.value as Adjustment["type"] }
-                          : r,
-                      ),
-                    )
-                  }
-                >
-                  {Object.entries(adjustmentTypes).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-                <MoneyInput
-                  label={"مبلغ تعدیل (" + unit + ")"}
-                  name={"adjustment-" + a.id}
-                  value={a.amount}
-                />
-                <input
-                  aria-label="توضیح تعدیل"
-                  placeholder="توضیح"
-                  value={a.notes}
-                  onChange={(e) =>
-                    setAdjustments((rows) =>
-                      rows.map((r, j) =>
-                        i === j ? { ...r, notes: e.target.value } : r,
-                      ),
-                    )
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() =>
-                    setAdjustments((rows) => rows.filter((r) => r.id !== a.id))
-                  }
-                >
-                  حذف
-                </Button>
-              </div>
-            ))
-          )}
-          <p className="form-note">
-            اثر تعدیل را با علامت وارد کنید: وام دریافتی مثبت، بازپرداخت اصل وام
-            و قرض دادن منفی. انتقال بین حساب‌های خودتان صفر است. تغییر محدوده
-            حساب‌ها را نیز تعدیل کنید.
-          </p>
-        </Panel>
+          </Panel>
+        </details>
         <Panel title="یادداشت ماه">
           <textarea
             name="notes"
@@ -402,8 +419,14 @@ function MonthlyForm({ monthKey }: { monthKey: string }) {
                 label="پس‌انداز برآوردی"
                 value={preview.savings}
                 hint="درآمد − مخارج برآوردی"
+                signed
               />
-              <p>تغییر موجودی: {money(preview.change)}</p>
+              <p>
+                تغییر موجودی:{" "}
+                <strong className={financialTone(preview.change)}>
+                  {money(preview.change)}
+                </strong>
+              </p>
               <p>
                 نرخ پس‌انداز:{" "}
                 {preview.rate === null ? "نامشخص" : number(preview.rate) + "٪"}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Plus,
   Landmark,
@@ -32,7 +32,13 @@ export function AccountIcon({ account }: { account: Account }) {
     </span>
   );
 }
-export function Accounts() {
+export function Accounts({
+  shortcut,
+  embedded = false,
+}: {
+  shortcut?: ReactNode;
+  embedded?: boolean;
+}) {
   const { s, commit, busy, amount, money, unit } = useData();
   const [edit, setEdit] = useState<Account | null | undefined>();
   const [history, setHistory] = useState<Account>();
@@ -41,12 +47,15 @@ export function Accounts() {
   return (
     <>
       <PageHeading
-        title="حساب‌های من"
+        title={embedded ? "حساب‌ها" : "حساب‌های من"}
         action={
-          <Button onClick={() => setEdit(null)}>
-            <Plus size={18} />
-            افزودن حساب
-          </Button>
+          <>
+            <Button onClick={() => setEdit(null)}>
+              <Plus size={18} />
+              افزودن حساب
+            </Button>
+            {shortcut}
+          </>
         }
       />
       <div className="summary-strip">
@@ -182,7 +191,7 @@ export function Accounts() {
                 <input
                   type="color"
                   name="color"
-                  defaultValue={edit?.color ?? "#14b8a6"}
+                  defaultValue={edit?.color ?? "#717176"}
                 />
               </Field>
               <Field label="آیکون">

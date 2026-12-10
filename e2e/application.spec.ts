@@ -45,10 +45,26 @@ test("complete local finance workflow, restore, exports and offline assets", asy
     animations: "disabled",
   });
   const navigate = async (name: string) => {
+    const names: Record<string, string> = {
+      "حساب‌های من": "خانه",
+      "ثبت ماهانه": "ماهانه",
+      "خریدهای من": "خریدها",
+      "بدهی‌ها و طلب‌ها": "بدهی و طلب",
+      درآمدها: "ماهانه",
+      گزارش‌ها: "خانه",
+    };
     await page
-      .locator("nav")
-      .getByRole("button", { name, exact: true })
+      .locator(".sidebar nav")
+      .getByRole("button", { name: names[name] ?? name, exact: true })
       .click();
+    if (name === "درآمدها")
+      await page.getByText("سوابق و مدیریت درآمدها", { exact: true }).click();
+    if (name === "گزارش‌ها") {
+      await page.locator(".reports-entry").click();
+      await page
+        .getByText("تاریخچه مالی و مقایسه سال‌ها", { exact: true })
+        .click();
+    }
   };
   await navigate("حساب‌های من");
   await page.getByRole("button", { name: "افزودن حساب", exact: true }).click();
@@ -63,7 +79,9 @@ test("complete local finance workflow, restore, exports and offline assets", asy
   await navigate("ثبت ماهانه");
   const key = currentMonth(),
     prev = previousMonth(key);
-  await page.getByRole("textbox", { name: "سال شمسی" }).fill(prev.slice(0, 4));
+  await page
+    .getByLabel("سال مالی", { exact: true })
+    .selectOption(prev.slice(0, 4));
   await page
     .getByRole("combobox", { name: "ماه", exact: true })
     .selectOption(prev.slice(5));
@@ -75,7 +93,9 @@ test("complete local finance workflow, restore, exports and offline assets", asy
   await expect(
     page.getByRole("button", { name: "ذخیره ویرایش ماه" }),
   ).toBeVisible();
-  await page.getByRole("textbox", { name: "سال شمسی" }).fill(key.slice(0, 4));
+  await page
+    .getByLabel("سال مالی", { exact: true })
+    .selectOption(key.slice(0, 4));
   await page
     .getByRole("combobox", { name: "ماه", exact: true })
     .selectOption(key.slice(5));
@@ -121,9 +141,9 @@ test("complete local finance workflow, restore, exports and offline assets", asy
   await expect(dialog).toHaveCount(0);
   await expect(page.locator("table")).toContainText("۷٬۰۰۰٬۰۰۰");
   await navigate("درآمدها");
-  await expect(page.locator("table tbody tr")).toHaveCount(2);
+  await expect(page.locator("table:visible tbody tr")).toHaveCount(2);
   await page
-    .locator("tbody")
+    .locator("table:visible tbody")
     .getByRole("button", { name: /ویرایش/ })
     .first()
     .click();

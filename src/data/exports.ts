@@ -1,6 +1,7 @@
 import type { State } from "../domain/model";
 import { accountTypes, incomeTypes } from "../domain/model";
 import { reportRows } from "../domain/finance";
+import { historyConflict } from "../domain/history";
 import { monthLabel, majorAmount } from "../lib/format";
 import { repository } from "./repository";
 const safe = (v: unknown) =>
@@ -110,6 +111,33 @@ export function exportTables(s: State) {
       ]),
     },
     {
+      name: "سوابق خلاصه",
+      headers: [
+        "تاریخ",
+        "دوره",
+        "سال شمسی",
+        "ماه",
+        "دارایی (تومان)",
+        "درآمد دوره (تومان)",
+        "مخارج دوره (تومان)",
+        "بدهی (تومان)",
+        "طلب (تومان)",
+        "یادداشت",
+      ],
+      rows: s.history.map((r) => [
+        r.date,
+        r.period === "annual" ? "سالانه" : "ماهانه",
+        r.year,
+        r.month,
+        r.assets,
+        r.income,
+        r.expenses,
+        r.liabilities,
+        r.receivables,
+        r.notes,
+      ]),
+    },
+    {
       name: "موجودی ماهانه",
       headers: ["شناسه حساب", "ماه", label("موجودی"), "وضعیت"],
       rows: s.snapshots.map((r) => [
@@ -123,9 +151,41 @@ export function exportTables(s: State) {
 }
 export function csvReport(s: State) {
   const t = exportTables(s)[2];
+  const rows = [
+    [
+      ...t.headers.map((h) => h.replace(/ \([^)]*\)$/, "")),
+      "نوع سابقه",
+      "واحد",
+      "تاریخ سنجش دارایی",
+      "دارایی",
+    ],
+    ...t.rows.map((row) => [
+      ...row,
+      "تفصیلی ماهانه",
+      s.settings.currency,
+      "",
+      null,
+    ]),
+    ...s.history.map((r) => [
+      r.year + (r.month ? "-" + String(r.month).padStart(2, "0") : ""),
+      null,
+      null,
+      r.income,
+      r.expenses,
+      r.income !== null && r.expenses !== null ? r.income - r.expenses : null,
+      null,
+      null,
+      null,
+      (r.period === "annual" ? "خلاصه سالانه" : "خلاصه ماهانه") +
+        (historyConflict(s, r.date) ? " · تفصیلی اولویت دارد" : ""),
+      "IRT",
+      r.date,
+      r.assets,
+    ]),
+  ];
   return (
     "\uFEFF" +
-    [t.headers, ...t.rows]
+    rows
       .map((row) =>
         row
           .map(

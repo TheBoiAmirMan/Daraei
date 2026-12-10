@@ -1,5 +1,10 @@
-import { useState, type ReactNode, type ChangeEvent } from "react";
-import { ArrowUpLeft, CircleHelp, Inbox } from "lucide-react";
+import {
+  useState,
+  type ReactNode,
+  type ChangeEvent,
+  type SyntheticEvent,
+} from "react";
+import { ChevronLeft, CircleHelp, Inbox } from "lucide-react";
 import { currencyScale, groupAmount, majorAmount } from "../lib/format";
 import { useData } from "../data/context";
 import { Button } from "./ui/button";
@@ -25,16 +30,22 @@ export function MoneyInput({
   value = 0,
   required = true,
   label,
+  currencyCode,
 }: {
   name: string;
-  value?: number;
+  value?: number | null;
   required?: boolean;
   label?: string;
+  currencyCode?: string;
 }) {
-  const { currency } = useData();
+  const { currency: baseCurrency } = useData();
+  const currency = currencyCode ?? baseCurrency;
   const [text, setText] = useState(() =>
-    groupAmount(String(majorAmount(value, currency))),
+    value === null ? "" : groupAmount(String(majorAmount(value, currency))),
   );
+  function selectZero(event: SyntheticEvent<HTMLInputElement>) {
+    if (event.currentTarget.value === "0") event.currentTarget.select();
+  }
   function change(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const initial = input.value;
@@ -56,6 +67,8 @@ export function MoneyInput({
       name={name}
       aria-label={label}
       value={text}
+      onFocus={selectZero}
+      onClick={selectZero}
       onChange={change}
       inputMode={currencyScale(currency) ? "decimal" : "numeric"}
       dir="ltr"
@@ -89,11 +102,13 @@ export function Stat({
   value,
   hint,
   accent = false,
+  signed = false,
 }: {
   label: string;
   value: number | null;
   hint?: string;
   accent?: boolean;
+  signed?: boolean;
 }) {
   const { moneyNumber, unit } = useData();
   return (
@@ -106,13 +121,20 @@ export function Stat({
           </span>
         )}
       </div>
-      <strong>
-        {moneyNumber(value)}
+      <strong className={signed ? financialTone(value) : undefined}>
+        <bdi>
+          {signed && value !== null && value > 0 ? "+" : ""}
+          {moneyNumber(value)}
+        </bdi>
         <small>{value === null ? "" : unit}</small>
       </strong>
       {hint && <p>{hint}</p>}
     </div>
   );
+}
+export function financialTone(value: number | null) {
+  if (value === null || value === 0) return undefined;
+  return value > 0 ? "positive" : "danger";
 }
 export function Panel({
   title,
@@ -166,7 +188,20 @@ export function TextLink({
   return (
     <Button variant="ghost" size="sm" onClick={onClick}>
       {children}
-      <ArrowUpLeft size={15} />
+      <ChevronLeft size={15} />
+    </Button>
+  );
+}
+export function MobileShortcut({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <Button className="mobile-shortcut" variant="outline" onClick={onClick}>
+      {children}
     </Button>
   );
 }

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { type ReactNode } from "react";
 import {
-  ArrowUpLeft,
+  ChevronLeft,
   Plus,
   ShieldCheck,
   ArrowLeftRight,
+  ChartNoAxesCombined,
   Wallet,
   CheckCircle2,
   CalendarDays,
@@ -16,7 +17,7 @@ import {
   purchasingPower,
   receivedIncome,
 } from "../domain/finance";
-import { currentMonth, dateLabel, monthLabel, today } from "../lib/format";
+import { currentMonth, dateLabel, monthLabel } from "../lib/format";
 import { Button } from "../components/ui/button";
 import {
   Empty,
@@ -25,15 +26,37 @@ import {
   Stat,
   TextLink,
 } from "../components/common";
-import { Distribution, FinancialChart } from "../components/charts";
-import { AccountIcon } from "./accounts";
-export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
+
+import { Accounts } from "./accounts";
+import { FinancialYear } from "../components/financial-year";
+import { HistoricalTrend, HistoryActions, HistorySummary } from "./history";
+export function Dashboard({
+  navigate,
+  shortcut,
+  year,
+  setYear,
+}: {
+  navigate: (
+    page: "home" | "monthly" | "accounts" | "wishlist" | "reports",
+  ) => void;
+  shortcut?: ReactNode;
+  year: string;
+  setYear: (year: string) => void;
+}) {
   const { s, money, moneyNumber, unit } = useData();
-  const [range, setRange] = useState("6");
-  const month = currentMonth(),
+
+  const month =
+      year === "all" || year === currentMonth().slice(0, 4)
+        ? currentMonth()
+        : (s.months
+            .filter((m) => m.month.startsWith(year) && m.status === "final")
+            .map((m) => m.month)
+            .sort()
+            .at(-1) ?? year + "-12"),
     metrics = monthlyMetrics(s, month),
     budget = purchasingPower(s);
   const last = s.months
+    .filter((r) => year === "all" || r.month.startsWith(year))
     .slice()
     .sort((a, b) => b.month.localeCompare(a.month))[0];
   const updated = s.accounts
@@ -46,7 +69,8 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
         (i) =>
           i.type === "salary" && i.month === month && i.status === "expected",
       )
-      .reduce((n, i) => n + i.amount, 0) || s.settings.expectedSalary;
+      .reduce((n, i) => n + i.amount, 0) ||
+    (month === currentMonth() ? s.settings.expectedSalary : 0);
   const salary = receivedIncome(
     s.incomes.filter((i) => i.type === "salary" && i.month === month),
   );
@@ -59,14 +83,13 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
         title="داشبورد"
         action={
           <>
-            <span className="date-chip">
-              <CalendarDays size={15} />
-              {today()}
-            </span>
+            <FinancialYear s={s} value={year} onChange={setYear} all />
+            <HistoryActions year={year} compact />
             <Button onClick={() => navigate("monthly")}>
               <Plus size={18} />
               ثبت ماه جدید
             </Button>
+            {shortcut}
           </>
         }
       />
@@ -75,7 +98,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
           <div className="hero-eyebrow">
             <Wallet size={22} strokeWidth={1.5} />
           </div>
-          <p>مجموع موجودی حساب‌ها</p>
+          <p>موجودی فعلی حساب‌ها · زنده</p>
           <div className="hero-value">
             {moneyNumber(budget.total)}
             <span>{unit}</span>
@@ -91,7 +114,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
             </div>
             <Button variant="ghost" onClick={() => navigate("accounts")}>
               مشاهده حساب‌ها
-              <ArrowUpLeft size={17} />
+              <ChevronLeft size={17} />
             </Button>
           </div>
         </section>
@@ -99,7 +122,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
           <div className="hero-eyebrow">
             <ShieldCheck size={23} strokeWidth={1.5} />
           </div>
-          <p>بودجه آزاد برای خرید</p>
+          <p>بودجه فعلی برای خرید · زنده</p>
           <div className="budget-value">
             {moneyNumber(budget.available)} <small>{unit}</small>
           </div>
@@ -108,13 +131,15 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
           )}
           <Button variant="outline" onClick={() => navigate("wishlist")}>
             بررسی قدرت خرید
-            <ArrowUpLeft size={16} />
+            <ChevronLeft size={16} />
           </Button>
         </section>
       </div>
-      <div className="stats-grid">
+      <HistorySummary year={year} />
+      <h2 className="section-title">ثبت تفصیلی · {monthLabel(month)}</h2>
+      <div className="stats-grid home-summary">
         <Stat
-          label="درآمد این ماه"
+          label={"درآمد " + monthLabel(month)}
           value={metrics.hasIncomeData ? metrics.income : null}
           hint={monthLabel(month)}
         />
@@ -131,6 +156,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
           label="پس‌انداز برآوردی"
           value={metrics.savings}
           hint="درآمد منهای مخارج برآوردی"
+          signed
         />
       </div>
       {metrics.expenses !== null && metrics.expenses < 0 && (
@@ -142,75 +168,24 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
         <div>
           <h2>نمودارها</h2>
         </div>
-        <select
-          aria-label="بازه زمانی نمودار"
-          value={range}
-          onChange={(e) => setRange(e.target.value)}
-        >
-          <option value="3">سه ماه اخیر</option>
-          <option value="6">شش ماه اخیر</option>
-          <option value="12">یک سال اخیر</option>
-          <option value="all">همه زمان‌ها</option>
-        </select>
       </div>
-      <div className="chart-grid">
+      <div className="home-trend">
         <Panel
-          title="روند موجودی"
+          title={"روند تاریخی دارایی · " + year + " · تومان"}
           action={<span className="legend-dot">{unit}</span>}
         >
-          <FinancialChart s={s} range={range} />
-        </Panel>
-        <Panel title="درآمد و مخارج">
-          <FinancialChart s={s} range={range} kind="cashflow" />
+          <HistoricalTrend year={year} />
         </Panel>
       </div>
-      <div className="dashboard-lower">
-        <Panel
-          title="حساب‌های شما"
-          action={
-            <TextLink onClick={() => navigate("accounts")}>
-              همه حساب‌ها
-            </TextLink>
-          }
-        >
-          {!s.accounts.length ? (
-            <Empty
-              title="از اولین حساب شروع کنید"
-              action={
-                <Button variant="outline" onClick={() => navigate("accounts")}>
-                  <Plus size={16} />
-                  افزودن حساب
-                </Button>
-              }
-            />
-          ) : (
-            <div className="account-rows">
-              {s.accounts.slice(0, 4).map((a) => (
-                <button key={a.id} onClick={() => navigate("accounts")}>
-                  <AccountIcon account={a} />
-                  <div className="grow">
-                    <strong>{a.name}</strong>
-                    <small>{a.active ? "حساب فعال" : "غیرفعال"}</small>
-                  </div>
-                  <strong>{money(a.balance)}</strong>
-                  <ArrowUpLeft size={16} />
-                </button>
-              ))}
-              <Button
-                className="full"
-                variant="outline"
-                onClick={() => navigate("accounts")}
-              >
-                <ArrowLeftRight size={16} />
-                به‌روزرسانی موجودی
-              </Button>
-            </div>
-          )}
-        </Panel>
-        <Panel title="ترکیب دارایی">
-          <Distribution s={s} />
-        </Panel>
-      </div>
+      <Accounts embedded />
+      <button className="reports-entry" onClick={() => navigate("reports")}>
+        <ChartNoAxesCombined size={25} />
+        <span>
+          <strong>گزارش‌های مالی</strong>
+          <small>درآمد، پس‌انداز و روند دارایی در گذر زمان</small>
+        </span>
+        <ChevronLeft size={20} />
+      </button>
       <div className="dashboard-lower">
         <Panel
           title="خریدهای در بودجه"
@@ -238,7 +213,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
         <Panel title="وضعیت این ماه" subtitle={monthLabel(month)}>
           <div className="status-list">
             <div>
-              <CheckCircle2 className="teal" size={19} />
+              <CheckCircle2 size={19} />
               <span className="grow">وضعیت حقوق</span>
               <strong>
                 {salary > 0

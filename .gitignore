@@ -4,3 +4,13 @@ dist/
 src-tauri/target/
 test-results/
 *.tsbuildinfo
+
+playwright-report/
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.db
+.env
+.env.*
+!.env.example

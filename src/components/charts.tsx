@@ -5,12 +5,14 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Dot,
   Legend,
   Line,
   LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
+  ReferenceLine,
   Tooltip,
   XAxis,
   YAxis,
@@ -25,6 +27,7 @@ const tooltipStyle = {
   borderRadius: 10,
   color: "var(--text)",
   fontFamily: "Vazirmatn Variable",
+  direction: "rtl" as const,
 };
 export function rangeRows(s: State, range: string) {
   let rows = reportRows(s);
@@ -75,7 +78,7 @@ export function historicalWorth(s: State, key: string, assets: number) {
   return result;
 }
 const axis = {
-  tick: { fill: "#94a3b8", fontSize: 11 },
+  tick: { fill: "var(--secondary)", fontSize: 11 },
   axisLine: false,
   tickLine: false,
 };
@@ -83,12 +86,18 @@ export function FinancialChart({
   s,
   range = "6",
   kind = "balance",
+  from = "",
+  to = "",
 }: {
   s: State;
   range?: string;
   kind?: "balance" | "cashflow" | "savings" | "worth";
+  from?: string;
+  to?: string;
 }) {
-  const data = rangeRows(s, range);
+  const data = rangeRows(s, range).filter(
+    (r) => (!from || String(r.month) >= from) && (!to || String(r.month) <= to),
+  );
   if (!data.length) return <Empty title="هنوز ثبت ماهانه‌ای نهایی نشده" />;
   const shared = (
     <>
@@ -97,9 +106,10 @@ export function FinancialChart({
         stroke="var(--border)"
         strokeDasharray="3 5"
       />
-      <XAxis dataKey="label" {...axis} dy={10} minTickGap={30} />
+      <XAxis dataKey="label" {...axis} reversed dy={10} minTickGap={30} />
       <YAxis
         {...axis}
+        orientation="right"
         width={66}
         tickFormatter={(v) =>
           new Intl.NumberFormat("fa-IR", {
@@ -115,6 +125,9 @@ export function FinancialChart({
         }
         cursor={{ stroke: "var(--border)", fill: "var(--elevated)" }}
       />
+      {kind === "savings" && (
+        <ReferenceLine y={0} stroke="var(--secondary)" strokeDasharray="4 4" />
+      )}
     </>
   );
   return (
@@ -123,7 +136,7 @@ export function FinancialChart({
         {kind === "cashflow" ? (
           <BarChart
             data={data}
-            margin={{ top: 10, right: 10, bottom: 15, left: 0 }}
+            margin={{ top: 10, right: 0, bottom: 15, left: 12 }}
           >
             {shared}
             <Legend
@@ -134,7 +147,7 @@ export function FinancialChart({
               isAnimationActive={false}
               dataKey="income"
               name="درآمد"
-              fill="#14b8a6"
+              fill="var(--chart-main)"
               radius={[4, 4, 0, 0]}
               maxBarSize={24}
             />
@@ -142,7 +155,7 @@ export function FinancialChart({
               isAnimationActive={false}
               dataKey="expenses"
               name="مخارج برآوردی"
-              fill="#50637b"
+              fill="var(--chart-secondary)"
               radius={[4, 4, 0, 0]}
               maxBarSize={24}
             />
@@ -150,46 +163,50 @@ export function FinancialChart({
         ) : kind === "savings" ? (
           <LineChart
             data={data}
-            margin={{ top: 10, right: 12, bottom: 15, left: 0 }}
+            margin={{ top: 10, right: 0, bottom: 15, left: 12 }}
           >
             {shared}
             <Line
               isAnimationActive={false}
               dataKey="savings"
               name="پس‌انداز برآوردی"
-              stroke="#10b981"
+              stroke="var(--chart-main)"
               strokeWidth={2.5}
-              dot={{ r: 4 }}
+              dot={({ cx, cy, value, index }) => (
+                <Dot
+                  key={index}
+                  cx={cx}
+                  cy={cy}
+                  r={4}
+                  stroke="var(--card)"
+                  fill={
+                    value > 0
+                      ? "var(--positive)"
+                      : value < 0
+                        ? "var(--negative)"
+                        : "var(--chart-main)"
+                  }
+                />
+              )}
               connectNulls={false}
             />
           </LineChart>
         ) : (
           <AreaChart
             data={data}
-            margin={{ top: 10, right: 12, bottom: 15, left: 0 }}
+            margin={{ top: 10, right: 0, bottom: 15, left: 12 }}
           >
-            <defs>
-              <linearGradient
-                id={"balance-" + kind}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.24} />
-                <stop offset="100%" stopColor="#14b8a6" stopOpacity={0} />
-              </linearGradient>
-            </defs>
             {shared}
             <Area
               isAnimationActive={false}
               dataKey={kind === "worth" ? "worth" : "balance"}
               name={kind === "worth" ? "خالص دارایی" : "مجموع موجودی"}
               type="monotone"
-              stroke="#14b8a6"
+              stroke="var(--chart-main)"
               strokeWidth={2.6}
-              fill={`url(#balance-${kind})`}
-              dot={{ r: 3, fill: "#14b8a6" }}
+              fill="var(--chart-main)"
+              fillOpacity={0.07}
+              dot={{ r: 3, fill: "var(--chart-main)" }}
               connectNulls={false}
             />
           </AreaChart>
@@ -199,9 +216,16 @@ export function FinancialChart({
   );
 }
 export function Distribution({ s }: { s: State }) {
-  const data = s.accounts
-    .filter((a) => a.balance > 0)
-    .map((a) => ({ name: a.name, value: a.balance, color: a.color }));
+  const accounts = s.accounts.filter((a) => a.balance > 0);
+  const data = accounts.map((a, index) => {
+    const shade = Math.round((100 * index) / Math.max(1, accounts.length - 1));
+    return {
+      id: a.id,
+      name: a.name,
+      value: a.balance,
+      color: `color-mix(in srgb, var(--chart-main), var(--chart-muted) ${shade}%)`,
+    };
+  });
   if (!data.length)
     return (
       <Empty
@@ -223,8 +247,8 @@ export function Distribution({ s }: { s: State }) {
               paddingAngle={3}
               stroke="none"
             >
-              {data.map((d, i) => (
-                <Cell key={i} fill={d.color} />
+              {data.map((d) => (
+                <Cell key={d.id} fill={d.color} />
               ))}
             </Pie>
             <Tooltip
@@ -238,7 +262,7 @@ export function Distribution({ s }: { s: State }) {
       </div>
       <div className="distribution-legend">
         {data.map((d) => (
-          <div key={d.name}>
+          <div key={d.id}>
             <span>
               <i className="color-dot" style={{ background: d.color }} />
               {d.name}

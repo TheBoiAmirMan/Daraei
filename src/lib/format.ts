@@ -40,8 +40,10 @@ export function groupAmount(value: string) {
   const raw = rawAmount(value);
   if (!/^-?\d*(\.\d*)?$/.test(raw)) return value;
   const [whole, fraction] = raw.split(".");
+  const integer =
+    fraction !== undefined && !/\d/.test(whole) ? whole + "0" : whole;
   return (
-    whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") +
+    integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",") +
     (fraction === undefined ? "" : "." + fraction)
   );
 }
