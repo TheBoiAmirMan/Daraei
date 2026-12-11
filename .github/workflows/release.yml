@@ -20,7 +20,7 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-          - os: macos-latest
+          - os: macos-15-intel
             platform: macos
     runs-on: ${{ matrix.os }}
     steps:
@@ -41,12 +41,14 @@ jobs:
         run: npm run test:e2e
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - if: matrix.platform == 'windows'
-        run: npm run desktop:build:slim
+        run: npm run desktop:build
       - if: matrix.platform == 'macos'
         run: npm run tauri -- build --target universal-apple-darwin --config src-tauri/tauri.macos.conf.json
       - if: matrix.platform == 'windows'
         shell: pwsh
         run: |
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if ($config.bundle.windows.webviewInstallMode.type -ne 'offlineInstaller' -or -not $config.bundle.windows.webviewInstallMode.silent) { throw 'Offline WebView2 installer is required' }
           New-Item -ItemType Directory release-assets
           $installer = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*-setup.exe')
           if ($installer.Count -ne 1) { throw 'Expected one NSIS installer' }
@@ -57,6 +59,10 @@ jobs:
           set -- src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           test "$#" -eq 1
           cp "$1" release-assets/Daraei-macOS.dmg
+          binary=src-tauri/target/universal-apple-darwin/release/bundle/macos/Daraei.app/Contents/MacOS/daraei
+          lipo -verify_arch x86_64 arm64 "$binary"
+          codesign --verify --deep --strict src-tauri/target/universal-apple-darwin/release/bundle/macos/Daraei.app
+          otool -L "$binary"
       - uses: actions/upload-artifact@v4
         with:
           name: daraei-${{ matrix.platform }}
@@ -80,6 +86,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          test -s Daraei-Windows-Setup.exe
+          test -s Daraei-macOS.dmg
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          test "$head" = "${{ github.sha }}" || { echo 'Refusing to publish an outdated release'; exit 1; }
           sha256sum Daraei-Windows-Setup.exe Daraei-macOS.dmg > SHA256SUMS.txt
           gh release create "$RELEASE_TAG" --verify-tag --draft --title Daraei --notes "نصب‌کننده‌های دارایی برای ویندوز و مک." Daraei-Windows-Setup.exe Daraei-macOS.dmg SHA256SUMS.txt
           gh release edit "$RELEASE_TAG" --draft=false --latest
