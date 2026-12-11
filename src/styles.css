@@ -2320,6 +2320,19 @@ select {
   min-height: var(--control-height);
   width: 140px;
 }
+.year-selector:has(.year-create) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.year-selector:has(.year-create) > span {
+  grid-column: 1 / -1;
+}
+.year-selector:has(.year-create) select {
+  width: 100%;
+}
+.year-create {
+  height: var(--control-height);
+}
 .month-toolbar,
 .filter-row {
   align-items: end;
@@ -2504,6 +2517,13 @@ select {
   .page-heading:has(.history-actions-compact) .heading-action {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .year-create {
+    width: var(--control-height);
+    padding: 8px;
+  }
+  .year-create span {
+    display: none;
   }
   .history-actions-compact {
     grid-column: 1 / -1;

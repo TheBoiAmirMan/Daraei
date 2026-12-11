@@ -83,7 +83,7 @@ export function Dashboard({
         title="داشبورد"
         action={
           <>
-            <FinancialYear s={s} value={year} onChange={setYear} all />
+            <FinancialYear s={s} value={year} onChange={setYear} all allowCreate />
             <HistoryActions year={year} compact />
             <Button onClick={() => navigate("monthly")}>
               <Plus size={18} />

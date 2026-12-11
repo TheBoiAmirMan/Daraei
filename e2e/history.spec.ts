@@ -27,6 +27,52 @@ test("historical summary entry, year filtering, duplicates, backup and mobile pe
   await expect(
     page.getByLabel("سال مالی", { exact: true }).locator("option"),
   ).toHaveCount(1);
+  await page
+    .getByRole("button", { name: "افزودن سال مالی", exact: true })
+    .click();
+  let yearDialog = page.getByRole("dialog");
+  await yearDialog.getByLabel("سال شمسی").fill("۱۴۰۰");
+  await yearDialog
+    .getByRole("button", { name: "افزودن سال", exact: true })
+    .click();
+  await expect(yearDialog).toHaveCount(0);
+  await expect(page.getByLabel("سال مالی", { exact: true })).toHaveValue(
+    "1400",
+  );
+  const addedYear = await (
+    await request.post("/__daraei/load_state", { data: {} })
+  ).json();
+  expect(addedYear.data.settings.financialYears).toContain(1400);
+  expect(addedYear.data.history).toEqual([]);
+  expect(addedYear.data.months).toEqual([]);
+  await page.reload();
+  await page.getByLabel("سال مالی", { exact: true }).selectOption("1400");
+  await page
+    .locator(".sidebar nav")
+    .getByRole("button", { name: "ماهانه", exact: true })
+    .click();
+  await expect(page.locator(".year-months button")).toHaveCount(12);
+  await expect(page.locator(".year-months button").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("سال مالی", { exact: true })).toHaveValue(
+    "1400",
+  );
+  await page
+    .locator(".sidebar nav")
+    .getByRole("button", { name: "خانه", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "افزودن سال مالی", exact: true })
+    .click();
+  yearDialog = page.getByRole("dialog");
+  await yearDialog.getByLabel("سال شمسی").fill("1400");
+  await yearDialog
+    .getByRole("button", { name: "افزودن سال", exact: true })
+    .click();
+  await expect(yearDialog.getByRole("alert")).toContainText("قبلاً");
+  await yearDialog.getByRole("button", { name: "بستن", exact: true }).click();
   await page.getByRole("button", { name: "ثبت دارایی گذشته" }).click();
   let dialog = page.getByRole("dialog");
   await dialog.locator("[name=year]").fill("1403");
