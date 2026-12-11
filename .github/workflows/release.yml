@@ -33,6 +33,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          cache-on-failure: true
       - if: matrix.platform == 'macos'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: npm ci
@@ -59,9 +60,15 @@ jobs:
           set -- src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           test "$#" -eq 1
           cp "$1" release-assets/Daraei-macOS.dmg
-          binary=src-tauri/target/universal-apple-darwin/release/bundle/macos/Daraei.app/Contents/MacOS/daraei
-          lipo -verify_arch x86_64 arm64 "$binary"
-          codesign --verify --deep --strict src-tauri/target/universal-apple-darwin/release/bundle/macos/Daraei.app
+          mount_dir=$(mktemp -d)
+          hdiutil attach "$1" -nobrowse -readonly -mountpoint "$mount_dir"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          app="$mount_dir/Daraei.app"
+          test -d "$app"
+          test -L "$mount_dir/Applications"
+          binary="$app/Contents/MacOS/daraei"
+          lipo "$binary" -verify_arch x86_64 arm64
+          codesign --verify --deep --strict "$app"
           otool -L "$binary"
       - uses: actions/upload-artifact@v4
         with:
